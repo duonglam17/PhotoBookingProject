@@ -67,6 +67,17 @@ app.use((req, res, next) => {
   next();
 });
 
+const fs = require("fs");
+const distPath = path.join(__dirname, "dist");
+
+// Phục vụ ảnh upload
+app.use("/images", express.static(path.join(__dirname, "public/images")));
+
+// Phục vụ thư mục build của React SPA nếu đã build
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+}
+
 app.use(express.static(path.join(__dirname, "public")));
 
 // Chỏ Route API
@@ -78,6 +89,17 @@ app.use("/api/admin", adminRoutes);
 app.use("/api", catalogRoutes);
 app.use("/api", blogRoutes);
 app.use("/api", uploadRoutes);
+
+// SPA fallback cho React Router khi truy cập các route frontend
+app.use((req, res, next) => {
+  if (req.method === "GET" && !req.path.startsWith("/api") && !req.path.startsWith("/images")) {
+    const indexPath = path.join(distPath, "index.html");
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+  }
+  next();
+});
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {

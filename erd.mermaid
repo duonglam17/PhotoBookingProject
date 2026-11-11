@@ -1,0 +1,156 @@
+erDiagram
+    USERS ||--o| PASSWORD_RESET_CODES : "requests"
+    USERS ||--o| PHOTOGRAPHER_PROFILES : "registers as"
+    USERS ||--o{ BOOKINGS : "places"
+    USERS ||--o{ REVIEWS : "writes"
+
+    PHOTOGRAPHER_PROFILES ||--|{ PHOTOGRAPHER_PHOTOS : "showcases"
+    PHOTOGRAPHER_PROFILES ||--|| PHOTOGRAPHER_PROFILE_DETAILS : "details"
+    PHOTOGRAPHER_PROFILES ||--o{ BOOKINGS : "assigned to"
+    PHOTOGRAPHER_PROFILES ||--o{ REVIEWS : "receives"
+
+    SERVICES ||--|{ PACKAGES : "categorizes"
+    PACKAGES ||--o{ BOOKINGS : "applied to"
+
+    BOOKINGS ||--o{ PAYMENTS : "generates"
+    BOOKINGS ||--o| BOOKING_DELIVERABLES : "produces"
+    BOOKINGS ||--o| REVIEWS : "evaluated by"
+
+    BLOG_CATEGORIES ||--o{ BLOG_POSTS : "classifies"
+    BLOG_POSTS ||--o{ BLOG_POST_SOURCES : "references"
+
+    USERS {
+        int user_id PK
+        string full_name
+        date dob
+        string email UK
+        string phone UK
+        string password_hash
+        string role "client, photographer, admin"
+        timestamp created_at
+    }
+
+    PASSWORD_RESET_CODES {
+        int user_id PK, FK
+        string code_hash
+        timestamp requested_at
+        datetime expires_at
+        tinyint attempts
+    }
+
+    PHOTOGRAPHER_PROFILES {
+        int photographer_id PK
+        int user_id FK, UK
+        string location
+        string experience
+        text equipment
+        string portfolio_url
+        string status "pending, active, inactive"
+        string gender
+    }
+
+    PHOTOGRAPHER_PHOTOS {
+        int photo_id PK
+        int photographer_id FK
+        string photo_url
+        timestamp created_at
+    }
+
+    PHOTOGRAPHER_PROFILE_DETAILS {
+        int photographer_id PK, FK
+        text bio
+        string specialties
+        string languages
+        string work_style
+        string cover_url
+        timestamp updated_at
+    }
+
+    SERVICES {
+        int service_id PK
+        string service_name UK
+        text description
+        boolean is_active
+    }
+
+    PACKAGES {
+        int package_id PK
+        int service_id FK
+        string package_name
+        decimal price
+        int duration_minutes
+        int max_edited_photos
+        text deliverables_description
+        boolean is_active
+    }
+
+    BOOKINGS {
+        int booking_id PK
+        string booking_code UK
+        int user_id FK
+        int package_id FK
+        int photographer_id FK
+        date booking_date
+        time start_time
+        string location
+        text notes "JSON: details, cancellation info"
+        string status "pending, confirmed, in_progress, completed, cancelled"
+        timestamp created_at
+    }
+
+    PAYMENTS {
+        int payment_id PK
+        int booking_id FK
+        decimal amount
+        string payment_type "deposit, final_balance"
+        string payment_method "bank_transfer, momo, cash, vnpay"
+        string transaction_code
+        string status "pending, success, failed"
+        timestamp paid_at
+    }
+
+    BOOKING_DELIVERABLES {
+        int deliverable_id PK
+        int booking_id FK
+        string raw_photos_link
+        string edited_photos_link
+        timestamp delivered_at
+    }
+
+    REVIEWS {
+        int review_id PK
+        int booking_id FK
+        int photographer_id FK
+        int user_id FK
+        string client_name
+        tinyint rating "1 to 5"
+        text comment
+        timestamp created_at
+    }
+
+    BLOG_CATEGORIES {
+        int category_id PK
+        string name
+        string slug UK
+    }
+
+    BLOG_POSTS {
+        int post_id PK
+        string title
+        string slug UK
+        text excerpt
+        longtext content
+        string feature_image
+        int category_id FK
+        string author_name
+        int reading_time
+        string status "draft, published"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    BLOG_POST_SOURCES {
+        int post_id PK, FK
+        string source_url
+    }
+

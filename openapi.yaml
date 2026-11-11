@@ -1,0 +1,454 @@
+openapi: 3.0.3
+info:
+  title: PDUN.FOTO (POTONOW) API Specification
+  description: >-
+    Đặc tả kỹ thuật toàn bộ RESTful API của Nền tảng Đặt lịch Chụp ảnh PDUN.FOTO.
+    Bao gồm các phân hệ: Xác thực tài khoản (Auth), Đặt lịch (Bookings), 
+    Hồ sơ Thợ ảnh & Bảng lịch (Photographers & Big Calendar), Đánh giá (Reviews),
+    Bàn giao sản phẩm (Deliverables), và Quản trị viên (Admin).
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+    description: Máy chủ phát triển cục bộ (Local Development)
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Nhập JSON Web Token được cấp sau khi đăng nhập thành công.
+
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Thao tác thành công."
+      required:
+        - success
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Dữ liệu yêu cầu không hợp lệ hoặc không có quyền truy cập."
+      required:
+        - success
+        - message
+
+    User:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        fullName:
+          type: string
+          example: "Nguyễn Văn A"
+        email:
+          type: string
+          example: "client@example.com"
+        phone:
+          type: string
+          example: "0912345678"
+        role:
+          type: string
+          enum: [client, photographer, admin]
+          example: "client"
+
+    Booking:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+          example: 105
+        bookingCode:
+          type: string
+          example: "BK-8F32C0D1"
+        userId:
+          type: integer
+          example: 2
+        photographerId:
+          type: integer
+          example: 5
+        packageId:
+          type: integer
+          example: 1
+        bookingDate:
+          type: string
+          format: date
+          example: "2026-11-20"
+        startTime:
+          type: string
+          example: "09:00:00"
+        location:
+          type: string
+          example: "Công viên Yên Sở, Hà Nội"
+        status:
+          type: string
+          enum: [pending, confirmed, in_progress, completed, cancelled]
+          example: "pending"
+        notes:
+          type: string
+          description: Chuỗi JSON lưu chi tiết yêu cầu hoặc thông tin hủy lịch.
+
+    Deliverable:
+      type: object
+      properties:
+        deliverableId:
+          type: integer
+          example: 12
+        bookingId:
+          type: integer
+          example: 105
+        rawPhotosLink:
+          type: string
+          example: "https://drive.google.com/drive/folders/raw123"
+        editedPhotosLink:
+          type: string
+          example: "https://drive.google.com/drive/folders/retouched123"
+        deliveredAt:
+          type: string
+          format: date-time
+
+paths:
+  /api/auth/register:
+    post:
+      summary: Đăng ký tài khoản người dùng mới
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, phone, password]
+              properties:
+                fullName:
+                  type: string
+                  example: "Trần Thị B"
+                email:
+                  type: string
+                  example: "tranb@example.com"
+                phone:
+                  type: string
+                  example: "0987654321"
+                password:
+                  type: string
+                  minLength: 6
+                  example: "Password123"
+                role:
+                  type: string
+                  enum: [client, photographer]
+                  default: client
+      responses:
+        201:
+          description: Đăng ký thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        400:
+          description: Email hoặc số điện thoại đã tồn tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/login:
+    post:
+      summary: Đăng nhập hệ thống và nhận JWT token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: "client@example.com"
+                password:
+                  type: string
+                  example: "Password123"
+      responses:
+        200:
+          description: Đăng nhập thành công, trả về token và thông tin user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        401:
+          description: Sai email hoặc mật khẩu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/bookings:
+    post:
+      summary: Khách hàng tạo đơn đặt lịch chụp mới
+      tags: [Bookings]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [packageId, bookingDate, startTime, location, title, description, minBudget, maxBudget]
+              properties:
+                photographerId:
+                  type: integer
+                  example: 2
+                packageId:
+                  type: integer
+                  example: 1
+                bookingDate:
+                  type: string
+                  format: date
+                  example: "2026-11-20"
+                startTime:
+                  type: string
+                  example: "09:00:00"
+                location:
+                  type: string
+                  example: "Công viên Yên Sở"
+                title:
+                  type: string
+                  example: "Chụp ảnh kỷ niệm gia đình"
+                description:
+                  type: string
+                  example: "Gia đình 4 người, chụp ngoại cảnh"
+                minBudget:
+                  type: number
+                  example: 1500000
+                maxBudget:
+                  type: number
+                  example: 2000000
+                notes:
+                  type: string
+                  example: "Ưu tiên chụp buổi sáng"
+      responses:
+        201:
+          description: Đặt lịch thành công, trạng thái khởi tạo pending
+        400:
+          description: Thợ ảnh không active hoặc gói chụp không tồn tại
+
+  /api/bookings/mine:
+    get:
+      summary: Khách hàng xem danh sách đơn đặt lịch của mình
+      tags: [Bookings]
+      security:
+        - BearerAuth: []
+      responses:
+        200:
+          description: Danh sách đơn đặt lịch
+
+  /api/bookings/{bookingId}/cancel:
+    patch:
+      summary: Khách hàng hủy đơn đặt lịch (kèm lý do)
+      tags: [Bookings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  example: "Gia đình có việc bận đột xuất không thể sắp xếp tham gia"
+      responses:
+        200:
+          description: Hủy đơn thành công, status cập nhật thành cancelled
+        400:
+          description: Đơn đang ở trạng thái không cho phép hủy hoặc lý do < 5 ký tự
+        403:
+          description: Không phải tài khoản khách hàng sở hữu đơn
+
+  /api/bookings/photographer/{bookingId}/confirm:
+    patch:
+      summary: Thợ ảnh xác nhận nhận đơn đặt lịch
+      tags: [Bookings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Xác nhận buổi chụp thành công, status chuyển thành confirmed
+        409:
+          description: Đơn đã bị hủy bởi khách hoặc không còn ở trạng thái pending
+
+  /api/bookings/{bookingId}/deliverables:
+    post:
+      summary: Thợ ảnh bàn giao link ảnh sản phẩm và hoàn tất buổi chụp
+      tags: [Deliverables]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rawPhotosLink:
+                  type: string
+                  example: "https://drive.google.com/drive/folders/raw123"
+                editedPhotosLink:
+                  type: string
+                  example: "https://drive.google.com/drive/folders/retouched123"
+      responses:
+        200:
+          description: Bàn giao thành công, status chuyển thành completed
+    get:
+      summary: Xem link ảnh đã bàn giao của buổi chụp
+      tags: [Deliverables]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Danh sách link ảnh bàn giao
+
+  /api/photographers:
+    get:
+      summary: Tìm kiếm và lọc danh sách thợ ảnh
+      tags: [Photographers]
+      parameters:
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: experience
+          in: query
+          schema:
+            type: string
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+      responses:
+        200:
+          description: Danh sách thợ ảnh đang active
+
+  /api/photographers/{id}/reviews:
+    get:
+      summary: Xem đánh giá và số sao của thợ ảnh
+      tags: [Reviews]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Danh sách review
+    post:
+      summary: Khách hàng gửi đánh giá sau khi hoàn thành buổi chụp
+      tags: [Reviews]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating, comment]
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 5
+                comment:
+                  type: string
+                  example: "Thợ chụp rất có tâm, ảnh đẹp và đúng hẹn."
+      responses:
+        201:
+          description: Gửi đánh giá thành công
+
+  /api/admin/photographers/{id}/status:
+    patch:
+      summary: Admin phê duyệt hoặc tạm khóa hồ sơ thợ ảnh
+      tags: [Admin]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive, pending]
+                  example: "active"
+      responses:
+        200:
+          description: Cập nhật trạng thái thợ ảnh thành công
+

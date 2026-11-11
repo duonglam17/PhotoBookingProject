@@ -8,6 +8,8 @@ router.get("/photographer/notifications", requireAuth, bookingController.getPhot
 router.get("/photographer/mine", requireAuth, bookingController.getPhotographerBookings);
 router.patch("/photographer/:bookingId/confirm", requireAuth, bookingController.confirmPhotographerBooking);
 router.patch("/:bookingId/cancel", requireAuth, bookingController.cancelBooking);
+router.post("/:bookingId/deliverables", requireAuth, bookingController.submitDeliverables);
+router.get("/:bookingId/deliverables", requireAuth, bookingController.getDeliverables);
 router.post("/", requireAuth, bookingController.createBooking);
 
 module.exports = router;

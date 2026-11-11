@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch đặt của tôi | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/my-bookings.css" />
+    <link rel="stylesheet" href="/css/account-header.css" />
+  </head>
+  <body>
+    <header class="bookings-header">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Pdun.Foto</a>
+      <nav aria-label="Điều hướng chính">
+        <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+        <a id="headerBookingLink" href="/pages/booking.html">Đặt lịch</a>
+        <a class="active" href="/pages/my-bookings.html">Lịch của tôi</a>
+      </nav>
+      <a class="account-link" id="accountLink" data-account-link href="/pages/auth.html">Đăng nhập</a>
+    </header>
+
+    <main class="bookings-page">
+      <div class="page-heading">
+        <div>
+          <p id="pageEyebrow" class="eyebrow">PDUN.FOTO / TÀI KHOẢN</p>
+          <h1 id="pageTitle">Lịch đặt của tôi</h1>
+          <p id="pageSubtitle" class="heading-copy">Theo dõi tình trạng và thông tin các buổi chụp của bạn.</p>
+        </div>
+        <div class="heading-action-group">
+          <!-- Chuyển đổi góc nhìn cho thợ ảnh: Buổi chụp thợ nhận vs Buổi thợ đặt -->
+          <div id="photographerRoleSwitch" class="role-perspective-switch" hidden>
+            <button id="viewPhotographerShootsBtn" class="perspective-btn active" type="button">📸 Lịch nhận chụp của thợ</button>
+            <button id="viewClientShootsBtn" class="perspective-btn" type="button">🛍️ Lịch tôi đã đặt</button>
+          </div>
+          <a id="newBookingBtn" class="new-booking" href="/pages/booking.html"><span aria-hidden="true">＋</span> Đặt buổi chụp</a>
+          <button id="refreshScheduleBtn" class="refresh-schedule-btn" type="button" title="Làm mới lịch chụp">↻</button>
+        </div>
+      </div>
+
+      <!-- THANH ĐIỀU KHIỂN & CHUYỂN ĐỔI CHẾ ĐỘ XEM: BẢNG LỊCH THÁNG VS DANH SÁCH -->
+      <div class="bookings-toolbar">
+        <div class="view-mode-toggles" role="radiogroup" aria-label="Chế độ hiển thị">
+          <button id="toggleCalendarViewBtn" class="view-mode-pill active" type="button" data-mode="calendar">📅 Bảng lịch tháng</button>
+          <button id="toggleListViewBtn" class="view-mode-pill" type="button" data-mode="list">📋 Danh sách chi tiết</button>
+        </div>
+        <div class="booking-filters" role="group" aria-label="Lọc lịch đặt">
+          <button class="filter-button active" type="button" data-status="all">Tất cả</button>
+          <button class="filter-button" type="button" data-status="pending">Chờ xác nhận</button>
+          <button class="filter-button" type="button" data-status="confirmed">Đã xác nhận</button>
+          <button class="filter-button" type="button" data-status="completed">Hoàn tất</button>
+          <button class="filter-button" type="button" data-status="cancelled">Đã hủy</button>
+        </div>
+      </div>
+
+      <p id="listStatus" class="list-status" role="status" aria-live="polite">Đang tải lịch đặt...</p>
+
+      <!-- KHUNG BẢNG LỊCH THÁNG HIỂN THỊ TO (BIG CALENDAR VIEW) -->
+      <div id="bookingCalendarContainer" class="booking-calendar-container">
+        <div class="calendar-top-bar">
+          <div class="calendar-nav">
+            <button id="calPrevMonth" class="cal-nav-btn" type="button" title="Tháng trước">◀</button>
+            <h3 id="calMonthDisplay" class="cal-month-title">Tháng 10 / 2026</h3>
+            <button id="calNextMonth" class="cal-nav-btn" type="button" title="Tháng sau">▶</button>
+            <button id="calTodayBtn" class="cal-today-btn" type="button">Hôm nay</button>
+          </div>
+          <div class="calendar-meta-info">
+            <span id="calTotalMonthBookings" class="cal-summary-pill">0 buổi chụp trong tháng</span>
+            <div class="calendar-legend">
+              <span class="legend-item"><span class="legend-dot status-pending"></span>Chờ xác nhận</span>
+              <span class="legend-item"><span class="legend-dot status-confirmed"></span>Đã xác nhận</span>
+              <span class="legend-item"><span class="legend-dot status-completed"></span>Hoàn tất</span>
+              <span class="legend-item"><span class="legend-dot status-cancelled"></span>Đã hủy</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="calendar-grid-wrapper">
+          <div class="calendar-weekdays">
+            <div class="weekday-col">Thứ 2</div>
+            <div class="weekday-col">Thứ 3</div>
+            <div class="weekday-col">Thứ 4</div>
+            <div class="weekday-col">Thứ 5</div>
+            <div class="weekday-col">Thứ 6</div>
+            <div class="weekday-col">Thứ 7</div>
+            <div class="weekday-col weekend">Chủ nhật</div>
+          </div>
+          <div id="calendarDaysGrid" class="calendar-days-grid" aria-label="Lưới ngày trong tháng">
+            <!-- Render động bởi JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- KHUNG DANH SÁCH CHI TIẾT (LIST VIEW) -->
+      <section id="bookingList" class="booking-list" aria-live="polite" hidden></section>
+    </main>
+
+    <!-- MODAL XÁC NHẬN HỦY ĐƠN ĐẶT LỊCH -->
+    <div id="cancelBookingModal" class="cancel-modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+      <div class="cancel-modal-dialog">
+        <div class="cancel-modal-header">
+          <div class="cancel-modal-title-wrap">
+            <span class="cancel-modal-icon" aria-hidden="true">⚠️</span>
+            <h2 id="cancelModalTitle" class="cancel-modal-title">Xác nhận hủy đơn đặt lịch</h2>
+          </div>
+          <button id="cancelModalCloseBtn" class="cancel-modal-close" type="button" aria-label="Đóng modal">&times;</button>
+        </div>
+
+        <div class="cancel-modal-body">
+          <p class="cancel-modal-desc">
+            Bạn có chắc chắn muốn hủy đơn đặt lịch này không? Hành động này sẽ thông báo tới phía phụ trách và chuyển trạng thái đơn sang Đã hủy.
+          </p>
+
+          <div class="cancel-booking-summary">
+            <div class="summary-item">
+              <span class="summary-label">Mã đơn:</span>
+              <strong id="cancelModalBookingCode" class="summary-value code-value">—</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Gói chụp:</span>
+              <strong id="cancelModalPackageName" class="summary-value">—</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Ngày giờ chụp:</span>
+              <strong id="cancelModalBookingDate" class="summary-value">—</strong>
+            </div>
+          </div>
+
+          <div class="cancel-reason-form-group">
+            <label for="cancelBookingReasonInput" class="cancel-reason-label">
+              Lý do hủy đơn <span class="required-star" aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="cancelBookingReasonInput"
+              class="cancel-reason-textarea"
+              rows="4"
+              maxlength="500"
+              placeholder="Vui lòng nhập lý do bạn muốn hủy lịch chụp (tối thiểu 5 ký tự, ví dụ: Bận việc gia đình đột xuất, thay đổi lịch trình...)"
+            ></textarea>
+            <div class="cancel-reason-footer">
+              <div id="cancelReasonError" class="cancel-reason-error" hidden role="alert">Lý do hủy phải có từ 5 đến 500 ký tự.</div>
+              <div id="cancelReasonCharCount" class="cancel-reason-char-count">0/500 ký tự</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cancel-modal-actions">
+          <button id="cancelModalCancelBtn" class="btn-cancel-modal-secondary" type="button">Đóng</button>
+          <button id="cancelModalConfirmBtn" class="btn-cancel-modal-danger" type="button" disabled>
+            <span class="btn-text">Xác nhận hủy</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+
+    <footer class="bookings-footer"><a href="/">Pdun.Foto</a><span>Hỗ trợ đặt lịch chụp hình</span></footer>
+    <script src="/js/my-bookings.js"></script>
+    <script src="/js/account-header.js"></script>
+  </body>
+</html>

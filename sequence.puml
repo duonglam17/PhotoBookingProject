@@ -1,0 +1,124 @@
+@startuml
+skinparam responseMessageBelowArrow true
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+autonumber "<b>[00]</b>"
+
+box "Actors / Clients" #F8F9FA
+    actor "Khách hàng\n(Client)" as Client #LightBlue
+    actor "Nhiếp ảnh gia\n(Photographer)" as Photog #LightGreen
+    actor "Quản trị viên\n(Admin)" as Admin #LightCoral
+end box
+
+box "Frontend & Routing" #EBF5FB
+    boundary "Web Browser\n(Frontend UI)" as UI
+    control "API Gateway / Express Router\n(app.js / routes)" as Router
+    control "JWT Auth Middleware\n(authMiddleware)" as Auth
+end box
+
+box "Controllers (Logic)" #FEF9E7
+    control "BookingController" as BookingCtrl
+    control "PhotographerController" as PhotogCtrl
+    control "AdminController" as AdminCtrl
+end box
+
+box "Persistence Layer" #EAFAF1
+    database "MySQL Database\n(photo_booking_db)" as DB
+end box
+
+== 1. LUỒNG TẠO ĐƠN ĐẶT LỊCH CHỤP (POST /api/bookings) ==
+
+Client -> UI: Chọn thợ ảnh, gói chụp, ngày giờ và điền form
+UI -> Router: POST /api/bookings (Bearer JWT, Payload JSON)
+Router -> Auth: verifyToken()
+Auth --> Router: Token hợp lệ (userId, role='client')
+
+Router -> BookingCtrl: createBooking(req, res)
+BookingCtrl -> DB: SELECT package_id FROM packages WHERE package_id = ? AND is_active = 1
+DB --> BookingCtrl: Gói chụp hợp lệ
+
+BookingCtrl -> DB: SELECT photographer_id FROM photographer_profiles WHERE photographer_id = ? AND status = 'active'
+DB --> BookingCtrl: Thợ ảnh active
+
+BookingCtrl -> BookingCtrl: Sinh mã bookingCode (BK-XXXXXX)
+BookingCtrl -> DB: INSERT INTO bookings (booking_code, user_id, package_id, photographer_id, status='pending', ...)
+DB --> BookingCtrl: Insert OK (booking_id: 105)
+
+BookingCtrl --> UI: 201 Created { success: true, bookingCode: "BK-XXXXXX", status: "pending" }
+UI --> Client: Hiển thị thông báo "Yêu cầu đặt lịch thành công! Đang chờ thợ xác nhận."
+
+== 2. LUỒNG THỢ ẢNH XÁC NHẬN LỊCH CHỤP (PATCH /api/bookings/:id/confirm) ==
+
+Photog -> UI: Mở bảng lịch tháng / danh sách đơn, bấm "Xác nhận buổi chụp"
+UI -> Router: PATCH /api/bookings/105/confirm (Bearer JWT)
+Router -> Auth: verifyToken()
+Auth --> Router: Token hợp lệ (role='photographer')
+
+Router -> BookingCtrl: confirmBooking(req, res)
+BookingCtrl -> DB: UPDATE bookings SET status = 'confirmed' WHERE booking_id = 105 AND photographer_id = ? AND status = 'pending'
+alt #LightGreen Đơn đang ở trạng thái pending
+    DB --> BookingCtrl: affectedRows = 1
+    BookingCtrl --> UI: 200 OK { success: true, message: "Đã xác nhận buổi chụp." }
+    UI --> Photog: Đổi màu lịch trên Big Calendar sang xanh lá (Confirmed)
+else #Pink Đơn đã bị hủy hoặc đã xử lý trước đó
+    DB --> BookingCtrl: affectedRows = 0
+    BookingCtrl --> UI: 409 Conflict { success: false, message: "Lịch này đã được xử lý hoặc khách đã hủy." }
+    UI --> Photog: Báo cảnh báo xung đột dữ liệu
+end
+
+== 3. LUỒNG KHÁCH HÀNG HỦY LỊCH CHỤP (PATCH /api/bookings/:id/cancel) ==
+
+Client -> UI: Bấm "Hủy lịch", nhập lý do hủy (>= 5 ký tự)
+UI -> Router: PATCH /api/bookings/105/cancel (Bearer JWT, { reason: "Bận đột xuất..." })
+Router -> Auth: verifyToken()
+Auth --> Router: Token hợp lệ (role='client')
+
+Router -> BookingCtrl: cancelBooking(req, res)
+BookingCtrl -> BookingCtrl: Validate lý do (5 - 500 ký tự)
+
+BookingCtrl -> DB: UPDATE bookings SET status = 'cancelled', notes = JSON_UPDATE(cancellationReason, cancelledAt, cancelledBy='client')\nWHERE booking_id = 105 AND user_id = ? AND status IN ('pending', 'confirmed')
+alt #LightGreen Hủy thành công
+    DB --> BookingCtrl: affectedRows = 1
+    BookingCtrl --> UI: 200 OK { success: true, status: "cancelled", cancelledAt: "..." }
+    UI --> Client: Cập nhật huy hiệu "Đã hủy" (màu xám), vô hiệu hóa nút Hủy
+else #Pink Không đúng trạng thái cho phép hủy
+    DB --> BookingCtrl: affectedRows = 0
+    BookingCtrl --> UI: 400 Bad Request { success: false, message: "Không thể hủy khi đơn đang diễn ra hoặc đã hoàn tất." }
+    UI --> Client: Hiển thị lỗi từ chối hủy đơn
+end
+
+== 4. LUỒNG BÀN GIAO SẢN PHẨM & HOÀN TẤT (POST /api/bookings/:id/deliverables) ==
+
+Photog -> UI: Nhập link ảnh Google Drive (raw & retouched), bấm "Bàn giao sản phẩm"
+UI -> Router: POST /api/bookings/105/deliverables (Bearer JWT, links)
+Router -> Auth: verifyToken()
+Auth --> Router: Token hợp lệ
+
+Router -> BookingCtrl: deliverPhotos(req, res)
+BookingCtrl -> DB: INSERT INTO booking_deliverables (booking_id, raw_photos_link, edited_photos_link)
+DB --> BookingCtrl: Insert OK
+
+BookingCtrl -> DB: UPDATE bookings SET status = 'completed' WHERE booking_id = 105
+DB --> BookingCtrl: Update OK
+
+BookingCtrl --> UI: 200 OK { success: true, message: "Buổi chụp đã hoàn tất và bàn giao ảnh!" }
+UI --> Photog: Buổi chụp chuyển trạng thái Completed
+UI --> Client: Mở quyền truy cập link ảnh & Nút "Gửi đánh giá (Review)"
+
+== 5. LUỒNG ADMIN PHÊ DUYỆT HỒ SƠ THỢ ẢNH (PATCH /api/admin/photographers/:id/status) ==
+
+Admin -> UI: Xem danh sách hồ sơ thợ pending, bấm "Phê duyệt kích hoạt"
+UI -> Router: PATCH /api/admin/photographers/12/status (Bearer JWT, { status: "active" })
+Router -> Auth: verifyToken()
+Auth --> Router: Token hợp lệ (role='admin')
+
+Router -> AdminCtrl: updatePhotographerStatus(req, res)
+AdminCtrl -> DB: UPDATE photographer_profiles SET status = 'active' WHERE photographer_id = 12
+DB --> AdminCtrl: Update OK
+
+AdminCtrl --> UI: 200 OK { success: true, message: "Đã kích hoạt tài khoản thợ ảnh." }
+UI --> Admin: Cập nhật huy hiệu Active trên bảng quản trị
+note over DB, UI: Thợ ảnh bắt đầu hiển thị trên trang danh mục tìm kiếm của Khách hàng
+
+@enduml
+

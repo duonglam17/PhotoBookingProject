@@ -409,3 +409,129 @@ exports.cancelBooking = async (req, res) => {
     });
   }
 };
+
+// Bàn giao link ảnh sản phẩm (Photographer hoàn tất buổi chụp)
+exports.submitDeliverables = async (req, res) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+      return res.status(400).json({ success: false, message: "Mã đơn đặt lịch không hợp lệ." });
+    }
+
+    const { rawPhotosLink, editedPhotosLink } = req.body;
+    if (!rawPhotosLink?.trim() && !editedPhotosLink?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng cung cấp ít nhất một đường dẫn ảnh gốc hoặc ảnh chỉnh sửa.",
+      });
+    }
+
+    const photographerId = await getPhotographerId(req.auth.userId);
+    if (!photographerId) {
+      return res.status(403).json({
+        success: false,
+        message: "Chỉ nhiếp ảnh gia được chỉ định mới có quyền bàn giao sản phẩm.",
+      });
+    }
+
+    const [bookings] = await db.execute(
+      "SELECT booking_id, status FROM bookings WHERE booking_id = ? AND photographer_id = ?",
+      [bookingId, photographerId]
+    );
+
+    if (!bookings.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy buổi chụp thuộc quyền quản lý của bạn.",
+      });
+    }
+
+    const currentBooking = bookings[0];
+    if (["cancelled"].includes(currentBooking.status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Không thể bàn giao sản phẩm cho buổi chụp đã bị hủy.",
+      });
+    }
+
+    // 1. Thêm bản ghi deliverables
+    const [result] = await db.execute(
+      `INSERT INTO booking_deliverables (booking_id, raw_photos_link, edited_photos_link)
+       VALUES (?, ?, ?)`,
+      [bookingId, rawPhotosLink?.trim() || null, editedPhotosLink?.trim() || null]
+    );
+
+    // 2. Chuyển trạng thái đơn sang completed
+    await db.execute(
+      "UPDATE bookings SET status = 'completed' WHERE booking_id = ?",
+      [bookingId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        deliverableId: result.insertId,
+        bookingId,
+        rawPhotosLink: rawPhotosLink?.trim() || null,
+        editedPhotosLink: editedPhotosLink?.trim() || null,
+        status: "completed",
+      },
+      message: "Bàn giao sản phẩm thành công! Buổi chụp đã chuyển sang trạng thái Hoàn thành.",
+    });
+  } catch (error) {
+    console.error("Lỗi khi bàn giao sản phẩm:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi hệ thống khi bàn giao sản phẩm ảnh.",
+    });
+  }
+};
+
+// Xem link ảnh sản phẩm bàn giao (Dành cho Client và Photographer)
+exports.getDeliverables = async (req, res) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+      return res.status(400).json({ success: false, message: "Mã đơn đặt lịch không hợp lệ." });
+    }
+
+    const userId = Number(req.auth.userId);
+    const role = req.auth.role;
+
+    // Kiểm tra quyền truy cập (Client sở hữu đơn hoặc Photographer nhận đơn hoặc Admin)
+    let isAllowed = false;
+    if (role === "admin") {
+      isAllowed = true;
+    } else {
+      const photographerId = await getPhotographerId(userId);
+      const [bookings] = await db.execute(
+        "SELECT booking_id FROM bookings WHERE booking_id = ? AND (user_id = ? OR photographer_id = ?)",
+        [bookingId, userId, photographerId || -1]
+      );
+      if (bookings.length) isAllowed = true;
+    }
+
+    if (!isAllowed) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền truy cập sản phẩm bàn giao của buổi chụp này.",
+      });
+    }
+
+    const [deliverables] = await db.execute(
+      "SELECT deliverable_id, booking_id, raw_photos_link, edited_photos_link, delivered_at FROM booking_deliverables WHERE booking_id = ? ORDER BY deliverable_id DESC",
+      [bookingId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: deliverables,
+    });
+  } catch (error) {
+    console.error("Lỗi khi lấy thông tin sản phẩm bàn giao:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi hệ thống khi tải sản phẩm bàn giao.",
+    });
+  }
+};
