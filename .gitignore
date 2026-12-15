@@ -3,3 +3,4 @@ node_modules/
 public/images/uploads/
 .agents
 PhotoBookingProject
+.env.example

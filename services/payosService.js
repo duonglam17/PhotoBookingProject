@@ -43,8 +43,8 @@ class PayosService {
       orderCode: Number(orderCode),
       amount: Number(amount),
       description: String(description || "").slice(0, 25),
-      cancelUrl: cancelUrl || "http://localhost:5000/pages/my-bookings.html",
-      returnUrl: returnUrl || "http://localhost:5000/pages/my-bookings.html",
+      cancelUrl: cancelUrl || `${(process.env.APP_URL || "http://localhost:5000").replace(/\/+$/, "")}/pages/my-bookings.html`,
+      returnUrl: returnUrl || `${(process.env.APP_URL || "http://localhost:5000").replace(/\/+$/, "")}/pages/my-bookings.html`,
       items,
     };
 

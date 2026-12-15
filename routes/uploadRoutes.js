@@ -44,6 +44,7 @@ const publicRegistrationUpload = multer({
 const requireAuth = require("../middleware/requireAuth");
 const { createRateLimiter } = require("../middleware/rateLimiter");
 const { processUploadedImage } = require("../services/imageProcessingService");
+const r2StorageService = require("../services/r2StorageService");
 
 const uploadLimiter = createRateLimiter({
   windowMs: 60 * 1000,
@@ -143,5 +144,39 @@ router.post(
     }
   },
 );
+
+// Tạo Presigned URL để trình duyệt upload ảnh dung lượng lớn trực tiếp lên Cloudflare R2
+router.post("/upload/presign", requireAuth, uploadLimiter, async (req, res, next) => {
+  try {
+    if (!r2StorageService.isR2Configured()) {
+      return res.status(503).json({
+        success: false,
+        message: "Cloudflare R2 chưa được cấu hình trong .env. Hệ thống đang dùng lưu trữ cục bộ.",
+      });
+    }
+
+    const { filename = "photo.jpg", contentType = "image/jpeg", folder = "uploads" } = req.body || {};
+    const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowedTypes.includes(String(contentType).toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ chấp nhận file ảnh JPG, PNG, GIF hoặc WEBP.",
+      });
+    }
+
+    const signed = await r2StorageService.createPresignedUploadUrl({
+      filename: String(filename),
+      contentType: String(contentType),
+      folder: String(folder),
+    });
+
+    return res.json({
+      success: true,
+      data: signed,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 module.exports = router;

@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const r2StorageService = require("../services/r2StorageService");
 const path = require("path");
 const jwt = require("jsonwebtoken");
 const notificationController = require("./notificationController");
@@ -847,7 +848,8 @@ exports.deleteClientGalleryPhoto = async (req, res) => {
     }
 
     const [rows] = await db.execute(
-      `SELECT gallery_photo_id AS photoId, client_user_id AS clientUserId, photographer_id AS photographerId
+      `SELECT gallery_photo_id AS photoId, client_user_id AS clientUserId, photographer_id AS photographerId,
+              photo_url AS photoUrl
        FROM client_gallery_photos
        WHERE gallery_photo_id = ?`,
       [photoId],
@@ -874,6 +876,16 @@ exports.deleteClientGalleryPhoto = async (req, res) => {
     }
 
     await db.execute("DELETE FROM client_gallery_photos WHERE gallery_photo_id = ?", [photoId]);
+
+    // Tự động xóa file ảnh trên Cloudflare R2 nếu ảnh được lưu trên R2
+    if (r2StorageService.isR2Configured()) {
+      const r2Key = photo.storageKey || r2StorageService.extractKeyFromUrl(photo.photoUrl);
+      if (r2Key) {
+        r2StorageService.deleteFromR2(r2Key).catch((err) => {
+          console.warn("Không thể xóa file trên Cloudflare R2:", err.message);
+        });
+      }
+    }
 
     const io = req.app?.get?.("io");
     if (io) {

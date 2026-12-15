@@ -584,6 +584,21 @@ async function runAutoMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
   } catch (e) {}
+
+  // 15. Bổ sung cột thumbnail_url và storage_key (Cloudflare R2) cho bảng ảnh gallery & proofing
+  const r2ColumnMigrations = [
+    "ALTER TABLE client_gallery_photos ADD COLUMN thumbnail_url VARCHAR(500) NULL AFTER photo_url",
+    "ALTER TABLE client_gallery_photos ADD COLUMN storage_key VARCHAR(255) NULL AFTER thumbnail_url",
+    "ALTER TABLE booking_proofing_photos ADD COLUMN thumbnail_url VARCHAR(500) NULL AFTER photo_url",
+    "ALTER TABLE booking_proofing_photos ADD COLUMN storage_key VARCHAR(255) NULL AFTER thumbnail_url",
+  ];
+  for (const sql of r2ColumnMigrations) {
+    try {
+      await db.execute(sql);
+    } catch (e) {
+      // Cột đã tồn tại
+    }
+  }
 }
 
 module.exports = runAutoMigration;
