@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title id="pageTitle">Moodboard Cảm Hứng & Kịch Bản Chụp | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/moodboard-studio.css" />
+  </head>
+  <body class="mb-body">
+    <!-- Top Bar -->
+    <header class="mb-topbar">
+      <div class="mb-topbar-left">
+        <a href="javascript:history.back()" class="mb-btn-back">← Quay lại</a>
+        <div class="mb-title-wrap">
+          <h1 class="mb-header-title" id="mbHeaderTitle">Moodboard & Live Shot-List</h1>
+          <span class="mb-booking-tag" id="mbBookingTag">Đơn: ...</span>
+        </div>
+      </div>
+      <div class="mb-topbar-right">
+        <!-- Live Progress Pill -->
+        <div class="mb-live-pill" id="mbLiveProgressPill" title="Tiến độ hoàn thành các góc chụp tại hiện trường">
+          <span class="mb-pulse-dot"></span>
+          <span>Tiến độ hiện trường: </span>
+          <strong id="mbProgressPercent">0%</strong>
+          <span class="mb-progress-count" id="mbProgressCount">(0/0 shots)</span>
+        </div>
+        <button type="button" class="mb-btn-action" id="openAddShotModalBtn">+ Thêm góc chụp</button>
+      </div>
+    </header>
+
+    <main class="mb-main-container">
+      <!-- Banner Concept Đang Chọn & Color Palette -->
+      <section class="mb-hero-card">
+        <div class="mb-hero-content">
+          <div class="mb-badge-cat" id="mbConceptCategory">Concept</div>
+          <h2 class="mb-concept-title" id="mbConceptTitle">Đang tải concept...</h2>
+          <p class="mb-concept-desc" id="mbConceptDesc">...</p>
+
+          <!-- Bảng phối màu trang phục (Color Palette) -->
+          <div class="mb-palette-wrapper">
+            <h4 class="mb-palette-label">🎨 BẢNG PHỐI MÀU GỢI Ý (PINTEREST COLOR PALETTE):</h4>
+            <div class="mb-palette-chips" id="mbPaletteChips">
+              <!-- Render các ô màu -->
+            </div>
+          </div>
+
+          <!-- Gợi ý trang phục & phụ kiện -->
+          <div class="mb-outfit-box" id="mbOutfitBox">
+            <span class="mb-outfit-icon">👗</span>
+            <div class="mb-outfit-text" id="mbOutfitText">...</div>
+          </div>
+        </div>
+
+        <div class="mb-hero-actions">
+          <button type="button" class="mb-btn-change-concept" id="openConceptPickerBtn">
+            🔄 Đổi Concept Khác
+          </button>
+          <button type="button" class="mb-btn-pin-photo" id="openPinModalBtn">
+            📌 Ghim ảnh Pinterest
+          </button>
+          <a href="/pages/booking.html" class="mb-btn-book-concept" id="bookThisConceptBtn" style="display:none; text-align:center; padding:9px 16px; border-radius:8px; font-size:0.82rem; font-weight:700; text-decoration:none; background:linear-gradient(135deg, #ea580c, #c2410c); color:#fff; box-shadow:0 3px 8px rgba(234,88,12,0.3);">
+            📅 Đặt Lịch Chụp Concept Này
+          </a>
+        </div>
+      </section>
+
+      <!-- Layout 2 cột: Cột Trái là Moodboard Pinterest - Cột Phải là Live Shot-List -->
+      <div class="mb-content-grid">
+        <!-- CỘT 1: BẢNG ẢNH CẢM HƯNG PINTEREST (MASONRY MOODBOARD) -->
+        <section class="mb-col-moodboard">
+          <div class="mb-section-header">
+            <div>
+              <h3 class="mb-sec-title">📌 BẢNG CẢM HƯNG PINTEREST</h3>
+              <p class="mb-sec-sub">Hình ảnh phong cách, góc chụp và trang phục mẫu</p>
+            </div>
+            <span class="mb-pin-count" id="mbPinCount">0 ảnh đã ghim</span>
+          </div>
+
+          <div class="mb-pinterest-grid" id="mbPinterestGrid">
+            <!-- Render các thẻ ảnh Pinterest -->
+          </div>
+        </section>
+
+        <!-- CỘT 2: LIVE SHOT-LIST STUDIO (KỊCH BẢN TÁC NGHIỆP TẠI HIỆN TRƯỜNG) -->
+        <section class="mb-col-shotlist">
+          <div class="mb-section-header">
+            <div>
+              <h3 class="mb-sec-title">📸 KỊCH BẢN GÓC CHỤP THỰC ĐỊA (LIVE SHOT-LIST)</h3>
+              <p class="mb-sec-sub">Bấm tick khi đã chụp xong góc máy tại hiện trường</p>
+            </div>
+            <!-- Bộ lọc shot -->
+            <div class="mb-shot-filter">
+              <button type="button" class="mb-filter-btn active" data-filter="all">Tất cả</button>
+              <button type="button" class="mb-filter-btn" data-filter="pending">Chưa chụp</button>
+              <button type="button" class="mb-filter-btn" data-filter="completed">Đã xong</button>
+            </div>
+          </div>
+
+          <!-- Progress Bar to rõ ràng -->
+          <div class="mb-progress-track">
+            <div class="mb-progress-fill" id="mbProgressFill" style="width: 0%;"></div>
+          </div>
+
+          <!-- Danh sách kịch bản shots -->
+          <div class="mb-shot-list" id="mbShotList">
+            <!-- Render danh sách thẻ góc chụp -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- MODAL 1: CHỌN CONCEPT TỪ THƯ VIỆN PINTEREST -->
+    <div id="conceptPickerModal" class="mb-modal-overlay" style="display:none;">
+      <div class="mb-modal-card mb-modal-wide">
+        <div class="mb-modal-header">
+          <h3 class="mb-modal-title">✨ Thư Viện Concept Gợi Ý Phong Cách Pinterest</h3>
+          <button type="button" class="mb-modal-close" id="closeConceptModalBtn">✕</button>
+        </div>
+
+        <div class="mb-modal-tabs">
+          <button type="button" class="mb-tab-btn active" data-cat="all">Tất cả</button>
+          <button type="button" class="mb-tab-btn" data-cat="wedding">👰 Ảnh Cưới & Pre-Wedding</button>
+          <button type="button" class="mb-tab-btn" data-cat="graduation">🎓 Kỷ Yếu & Tốt Nghiệp</button>
+          <button type="button" class="mb-tab-btn" data-cat="concept">🌸 Nàng Thơ & Cổ Phục</button>
+        </div>
+
+        <div class="mb-modal-body">
+          <div class="mb-concepts-grid" id="mbConceptsCatalogGrid">
+            <!-- Render các concept -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: GHIM ẢNH PINTEREST MỚI -->
+    <div id="pinPhotoModal" class="mb-modal-overlay" style="display:none;">
+      <div class="mb-modal-card">
+        <div class="mb-modal-header">
+          <h3 class="mb-modal-title">📌 Ghim Ảnh Cảm Hứng & Gợi Ý Góc Chụp</h3>
+          <button type="button" class="mb-modal-close" id="closePinModalBtn">✕</button>
+        </div>
+        <form id="pinPhotoForm" class="mb-modal-body" onsubmit="event.preventDefault(); window.MoodboardApp.submitPinPhoto();">
+          <!-- Gợi ý nhanh từ khóa theo ý muốn khách hàng -->
+          <div class="mb-quick-keywords">
+            <span class="mb-quick-label">💡 Gợi ý nhanh theo từ khóa / ghi chú bạn muốn chụp:</span>
+            <div class="mb-keyword-tags" id="mbPinKeywordTags">
+              <button type="button" class="mb-tag-chip" data-kw="Góc chụp ngang người">📷 Góc chụp ngang người</button>
+              <button type="button" class="mb-tag-chip" data-kw="Chân dung cận cảnh nụ cười">✨ Cận cảnh nụ cười</button>
+              <button type="button" class="mb-tag-chip" data-kw="Góc chụp ngược sáng hoàng hôn">🌅 Ngược sáng hoàng hôn</button>
+              <button type="button" class="mb-tag-chip" data-kw="Toàn thân sải bước tự nhiên">🚶 Toàn thân sải bước</button>
+              <button type="button" class="mb-tag-chip" data-kw="Áo dài trắng thướt tha sân trường">🇻🇳 Áo dài trắng</button>
+              <button type="button" class="mb-tag-chip" data-kw="Tung mũ cử nhân tốt nghiệp">🎓 Tung mũ cử nhân</button>
+              <button type="button" class="mb-tag-chip" data-kw="Nụ hôn dưới làn voan cưới">👰 Khăn voan cưới</button>
+              <button type="button" class="mb-tag-chip" data-kw="Nàng thơ hoa đồng nội">🌸 Nàng thơ vườn hoa</button>
+            </div>
+          </div>
+
+          <div class="mb-form-group">
+            <label>Từ khóa ghi chú góc chụp HOẶC Link ảnh Pinterest (*):</label>
+            <input type="text" id="pinPhotoUrl" required placeholder="Nhập từ khóa (vd: Góc chụp ngang người, ngược sáng...) hoặc link ảnh Pinterest" />
+          </div>
+
+          <!-- Khung xem trước ảnh Pinterest tự động khớp theo từ khóa -->
+          <div class="mb-pin-preview-box" id="pinPreviewBox" style="display:none;">
+            <span class="mb-preview-label">🔍 Ảnh gợi ý từ Pinterest theo ghi chú:</span>
+            <div class="mb-preview-card">
+              <img id="pinPreviewImg" src="" alt="Preview" class="mb-preview-img" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';" />
+              <div class="mb-preview-info">
+                <strong id="pinPreviewTitle">Góc chụp ngang người</strong>
+                <p id="pinPreviewTip">Bố cục nửa người tôn vinh đường nét và biểu cảm</p>
+                <span class="mb-preview-lens" id="pinPreviewLens">📸 50mm hoặc 85mm f/2.0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-form-group">
+            <label>Mô tả / Ý tưởng chi tiết cho góc này:</label>
+            <input type="text" id="pinPhotoCaption" placeholder="Ví dụ: Em muốn góc cận mặt tone ấm như tấm này..." />
+          </div>
+
+          <div class="mb-form-group">
+            <label class="mb-checkbox-label">
+              <input type="checkbox" id="pinAlsoAddShot" checked />
+              <span>Đồng thời tạo góc chụp trong <strong>Kịch bản thực địa (Live Shot-List)</strong> bên phải</span>
+            </label>
+          </div>
+
+          <div class="mb-modal-footer">
+            <button type="button" class="mb-btn-secondary" id="cancelPinBtn">Hủy</button>
+            <button type="submit" class="mb-btn-primary">Ghim & Thêm Vào Kịch Bản ✨</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: THÊM GÓC CHỤP TÙY CHỈNH -->
+    <div id="addShotModal" class="mb-modal-overlay" style="display:none;">
+      <div class="mb-modal-card">
+        <div class="mb-modal-header">
+          <h3 class="mb-modal-title">📸 Thêm Dáng / Góc Chụp Mới Vào Kịch Bản</h3>
+          <button type="button" class="mb-modal-close" id="closeAddShotModalBtn">✕</button>
+        </div>
+        <form id="addShotForm" class="mb-modal-body" onsubmit="event.preventDefault(); window.MoodboardApp.submitNewShot();">
+          <div class="mb-quick-keywords">
+            <span class="mb-quick-label">💡 Chọn nhanh dáng chụp theo mẫu:</span>
+            <div class="mb-keyword-tags" id="mbShotKeywordTags">
+              <button type="button" class="mb-tag-chip" data-kw="Góc chụp ngang người">Góc ngang người</button>
+              <button type="button" class="mb-tag-chip" data-kw="Chân dung cận cảnh nụ cười">Cận cảnh nụ cười</button>
+              <button type="button" class="mb-tag-chip" data-kw="Góc chụp ngược sáng hoàng hôn">Ngược sáng</button>
+              <button type="button" class="mb-tag-chip" data-kw="Toàn thân sải bước tự nhiên">Toàn thân</button>
+            </div>
+          </div>
+
+          <div class="mb-form-group">
+            <label>Tên góc chụp / dáng chụp (*):</label>
+            <input type="text" id="shotTitleInput" required placeholder="Ví dụ: Góc chụp ngang người, Cận cảnh nụ cười..." />
+          </div>
+          <div class="mb-form-group">
+            <label>Phân loại góc máy:</label>
+            <input type="text" id="shotCategoryInput" placeholder="Ví dụ: Cận cảnh cảm xúc, Toàn cảnh, Bố cục nửa người..." />
+          </div>
+          <div class="mb-form-group">
+            <label>Gợi ý ống kính & ánh sáng (Lens & Lighting Tip):</label>
+            <input type="text" id="shotLensInput" placeholder="Ví dụ: 85mm f/1.8, ngược sáng ven tóc..." />
+          </div>
+          <div class="mb-form-group">
+            <label>Hướng dẫn tạo dáng (Posing Tip):</label>
+            <textarea id="shotPoseInput" rows="2" placeholder="Ví dụ: Đứng nghiêng 45 độ, một tay vén tóc, mắt nhìn xa..."></textarea>
+          </div>
+          <div class="mb-modal-footer">
+            <button type="button" class="mb-btn-secondary" id="cancelAddShotBtn">Hủy</button>
+            <button type="submit" class="mb-btn-primary">Thêm Vào Kịch Bản 📸</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="/js/common/api-client.js"></script>
+    <script src="/js/moodboard-studio.js"></script>
+  </body>
+</html>

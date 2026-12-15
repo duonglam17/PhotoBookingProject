@@ -1,0 +1,682 @@
+/**
+ * public/css/contract-view.css
+ * Giao diện hiển thị Hợp Đồng Dịch Vụ Nhiếp Ảnh & Ký Tên Số Chuẩn Khổ Giấy A4
+ */
+
+:root {
+  --ct-primary: #ea580c;
+  --ct-primary-hover: #c2410c;
+  --ct-text-main: #1e293b;
+  --ct-text-muted: #64748b;
+  --ct-border: #cbd5e1;
+  --ct-bg-page: #f1f5f9;
+  --ct-paper-bg: #ffffff;
+  --ct-stamp-red: #dc2626;
+  --ct-stamp-bg: rgba(220, 38, 38, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body.contract-body {
+  font-family: 'Merriweather', serif;
+  background-color: var(--ct-bg-page);
+  color: var(--ct-text-main);
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* Toolbar phía trên */
+.contract-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-toolbar-left,
+.ct-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ct-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.ct-status-pill.status-draft { background: #f1f5f9; color: #475569; }
+.ct-status-pill.status-waiting { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+.ct-status-pill.status-signed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Nút bấm chung */
+.ct-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-btn-primary {
+  background: var(--ct-primary);
+  color: #fff;
+}
+.ct-btn-primary:hover {
+  background: var(--ct-primary-hover);
+  transform: translateY(-1px);
+}
+
+.ct-btn-outline {
+  background: #fff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+.ct-btn-outline:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.ct-btn-sm {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #0284c7;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+/* Khổ giấy A4 Hợp đồng */
+.contract-page-wrapper {
+  max-width: 900px;
+  margin: 30px auto 60px;
+  padding: 0 16px;
+}
+
+.contract-paper {
+  background: var(--ct-paper-bg);
+  padding: 50px 60px;
+  border-radius: 4px;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  position: relative;
+}
+
+/* Tiêu ngữ Quốc gia */
+.contract-national-header {
+  text-align: center;
+  font-family: 'Montserrat', sans-serif;
+  margin-bottom: 24px;
+}
+
+.ct-motto-country {
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.5px;
+}
+
+.ct-motto-phrase {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-top: 2px;
+}
+
+.ct-divider-line {
+  margin: 6px auto 0;
+  color: #64748b;
+  font-weight: 700;
+}
+
+/* Tiêu đề chính */
+.contract-header-title {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.ct-main-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.ct-code-sub {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.88rem;
+  color: #475569;
+  margin-bottom: 12px;
+}
+
+.ct-legal-basis {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: #475569;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Bảng thông tin 2 bên */
+.contract-parties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.ct-party-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.ct-party-title {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  letter-spacing: 0.3px;
+}
+
+.ct-party-details p {
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  color: #334155;
+}
+
+/* Tóm tắt dịch vụ & tài chính */
+.ct-sec-heading {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 12px;
+  letter-spacing: 0.3px;
+  border-left: 4px solid var(--ct-primary);
+  padding-left: 10px;
+}
+
+.contract-booking-summary {
+  margin-bottom: 28px;
+}
+
+.ct-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  background: #ffffff;
+}
+
+.ct-summary-table td {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+}
+
+.ct-td-label {
+  background: #f8fafc;
+  font-weight: 600;
+  width: 20%;
+  color: #475569;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-td-val {
+  width: 30%;
+  color: #0f172a;
+}
+
+.ct-price-highlight {
+  font-weight: 700;
+  color: #ea580c;
+  font-size: 0.95rem;
+}
+
+.text-success { color: #16a34a; font-weight: 600; }
+.text-danger { color: #dc2626; font-weight: 600; }
+
+/* Banner Quyền Riêng Tư & Bảo Mật */
+.contract-privacy-banner {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 28px;
+}
+
+.contract-privacy-banner.commercial-allowed {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.ct-privacy-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-privacy-header h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.contract-privacy-banner.commercial-allowed .ct-privacy-header h4 {
+  color: #1e40af;
+}
+
+.ct-privacy-text {
+  font-size: 0.86rem;
+  color: #14532d;
+  line-height: 1.5;
+}
+
+.contract-privacy-banner.commercial-allowed .ct-privacy-text {
+  color: #1e3a8a;
+}
+
+.ct-privacy-interactive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #86efac;
+}
+
+.ct-checkbox-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer;
+}
+
+/* Nội dung điều khoản chi tiết */
+.contract-terms-content {
+  margin-bottom: 36px;
+}
+
+.ct-terms-box {
+  white-space: pre-line;
+  font-size: 0.84rem;
+  line-height: 1.8;
+  color: #334155;
+  background: #fafafa;
+  border: 1px solid #f1f5f9;
+  border-radius: 6px;
+  padding: 20px 24px;
+}
+
+/* Khu vực Chữ ký 2 bên & Mộc dấu */
+.contract-signatures-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 40px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ct-sign-column {
+  text-align: center;
+}
+
+.ct-sign-label {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.ct-sign-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+  font-style: italic;
+  margin-bottom: 12px;
+}
+
+.ct-signature-box {
+  min-height: 140px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.ct-sign-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-sign-icon { font-size: 1.8rem; }
+
+.ct-btn-sign-mini {
+  background: var(--ct-primary);
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.ct-btn-sign-mini:hover { background: var(--ct-primary-hover); }
+
+.ct-sig-img {
+  max-width: 200px;
+  max-height: 90px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+
+.ct-signer-name {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.ct-signed-date {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+/* Mộc Dấu Đỏ Điện Tử Đẹp Mắt */
+.ct-seal-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ct-official-stamp {
+  width: 140px;
+  height: 140px;
+  border: 3px double var(--ct-stamp-red);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ct-stamp-bg);
+  transform: rotate(-10deg);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+  user-select: none;
+}
+
+.ct-stamp-inner {
+  width: 120px;
+  height: 120px;
+  border: 1px dashed var(--ct-stamp-red);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--ct-stamp-red);
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-stamp-star { font-size: 0.68rem; letter-spacing: 2px; }
+.ct-stamp-title { font-weight: 800; font-size: 0.72rem; letter-spacing: 1px; }
+.ct-stamp-badge { font-weight: 900; font-size: 0.8rem; margin: 2px 0; border-top: 1px solid var(--ct-stamp-red); border-bottom: 1px solid var(--ct-stamp-red); padding: 1px 4px; }
+.ct-stamp-date { font-size: 0.62rem; font-weight: 600; }
+.ct-stamp-sub { font-size: 0.52rem; letter-spacing: 0.5px; margin-top: 2px; }
+
+.ct-stamp-hash {
+  margin-top: 10px;
+  font-size: 0.68rem;
+  color: #64748b;
+  font-family: 'Montserrat', sans-serif;
+  max-width: 180px;
+  word-break: break-all;
+}
+
+.ct-stamp-hash code {
+  display: block;
+  font-family: monospace;
+  font-size: 0.64rem;
+  background: #f1f5f9;
+  padding: 3px 6px;
+  border-radius: 4px;
+  margin-top: 2px;
+}
+
+/* Footer chân trang */
+.contract-paper-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.ct-footer-qr-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ct-footer-qr {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}
+
+.ct-qr-note {
+  max-width: 220px;
+  line-height: 1.4;
+}
+
+/* Modal Ký Tên Số */
+.ct-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ct-modal-card {
+  background: #fff;
+  border-radius: 14px;
+  max-width: 600px;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ct-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ct-modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ct-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.ct-modal-body {
+  padding: 20px 24px;
+}
+
+.ct-sign-guide {
+  font-size: 0.85rem;
+  color: #475569;
+  margin-bottom: 14px;
+}
+
+.ct-pen-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ct-pen-colors {
+  display: flex;
+  gap: 8px;
+}
+
+.ct-pen-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.ct-pen-blue { background: #1e3a8a; }
+.ct-pen-black { background: #0f172a; }
+.ct-pen-btn.active { border-color: #f97316; transform: scale(1.1); }
+
+.ct-btn-clear {
+  background: none;
+  border: 1px solid #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: #475569;
+  cursor: pointer;
+}
+.ct-btn-clear:hover { background: #f1f5f9; }
+
+.ct-canvas-wrapper {
+  position: relative;
+  background: #f8fafc;
+  border: 2px dashed #94a3b8;
+  border-radius: 8px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#signatureCanvas {
+  display: block;
+  width: 100%;
+  height: 220px;
+  cursor: crosshair;
+}
+
+.ct-canvas-guide-line {
+  position: absolute;
+  bottom: 30px;
+  left: 20px;
+  right: 20px;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: right;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.ct-sign-privacy-opt {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #f0fdf4;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.ct-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Quy tắc In Ấn A4 (@media print) */
+@media print {
+  body.contract-body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .contract-page-wrapper {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .contract-paper {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+  }
+}

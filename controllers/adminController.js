@@ -203,7 +203,13 @@ exports.listBookings = async (req, res) => {
          client.phone AS clientPhone,
          client.email AS clientEmail,
          pp.photographer_id AS photographerId,
-         photographer.full_name AS photographerName
+         photographer.full_name AS photographerName,
+         COALESCE((SELECT SUM(amount) FROM payments WHERE booking_id = b.booking_id AND status = 'success'), 0) AS paidAmount,
+         CASE
+           WHEN COALESCE((SELECT SUM(amount) FROM payments WHERE booking_id = b.booking_id AND status = 'success'), 0) >= package.price THEN 'fully_paid'
+           WHEN (SELECT COUNT(*) FROM payments WHERE booking_id = b.booking_id AND payment_type = 'deposit' AND status = 'success') > 0 THEN 'deposit_paid'
+           ELSE 'unpaid'
+         END AS paymentStatus
        FROM bookings b
        INNER JOIN packages package ON package.package_id = b.package_id
        INNER JOIN users client ON client.user_id = b.user_id
@@ -213,7 +219,15 @@ exports.listBookings = async (req, res) => {
        ORDER BY b.booking_date DESC, b.start_time DESC`,
       values,
     );
-    res.json({ success: true, data: rows });
+    res.json({
+      success: true,
+      data: rows.map((r) => ({
+        ...r,
+        packagePrice: Number(r.packagePrice) || 0,
+        paidAmount: Number(r.paidAmount) || 0,
+        paymentStatus: r.paymentStatus || "unpaid",
+      })),
+    });
   } catch (error) {
     console.error("Lỗi tải lịch chụp quản trị:", error);
     res.status(500).json({ success: false, message: "Không thể tải lịch chụp." });

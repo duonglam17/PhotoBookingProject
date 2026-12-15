@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bản Đồ Tọa Độ Chụp Ảnh Hot & Thợ Ảnh Quanh Đây | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/photographers.css" />
+    <link rel="stylesheet" href="/css/account-header.css" />
+    <link rel="stylesheet" href="/css/photo-map.css?v=2" />
+  </head>
+  <body class="photo-map-body">
+    <!-- Topbar điều hướng chính của Pdun.Foto -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Pdun.Foto trang chủ">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Pdun.Foto</span>
+        </a>
+
+        <nav class="nav" aria-label="Điều hướng chính">
+          <a href="/#about">Về Pdun.Foto</a>
+          <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+          <a class="active" href="/pages/photo-map.html">🗺️ Bản đồ</a>
+          <a href="/pages/moodboard-studio.html">🎨 Moodboard</a>
+          <a href="/pages/my-bookings.html">Lịch đặt của tôi</a>
+          <a href="/pages/booking.html">Đặt Lịch</a>
+          <a href="/pages/blogs.html">Blogs</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="language-btn" type="button" aria-label="Ngôn ngữ tiếng Việt">
+            VI <span>🇻🇳</span>
+          </button>
+          <a class="login-btn" data-account-link href="/pages/auth.html">Đăng nhập/Đăng ký</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container: Split-Screen Layout -->
+    <main class="map-page-container">
+      <!-- Cột bên trái: Danh sách tìm kiếm & Điểm chụp -->
+      <aside class="map-sidebar" aria-label="Danh sách điểm chụp và thợ ảnh">
+        <!-- Sidebar Header -->
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <h1>
+              <span>🗺️ Khám Phá Tọa Độ</span>
+              <span id="spotCountBadge" class="map-badge-count">12</span>
+            </h1>
+            <button id="locateMeBtn" class="locate-me-btn" type="button">
+              📍 Vị trí của tôi
+            </button>
+          </div>
+          <div class="sidebar-search-box">
+            <span class="sidebar-search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="mapSearchInput"
+              type="search"
+              placeholder="Nhập địa chỉ muốn chụp (VD: Hồ Tây, Cầu Rồng, Landmark 81...)"
+              autocomplete="off"
+            />
+            <button id="geocodeBtn" type="button" class="sidebar-geocode-btn" title="Định vị địa chỉ này trên bản đồ">
+              Định vị
+            </button>
+          </div>
+          <div id="clientLocationBanner" class="client-location-banner" style="display:none;"></div>
+          <div id="activeLocationContext" class="active-location-context" style="display:none;"></div>
+        </div>
+
+        <!-- Sidebar Filter Bar -->
+        <div class="sidebar-filter-bar">
+          <!-- Layer / POI Switch Tabs: Cà phê, Quán ăn, Vui chơi, Góc chụp, Thợ ảnh -->
+          <div class="layer-tabs" role="tablist" aria-label="Bộ lọc địa điểm quanh điểm soi">
+            <button class="layer-tab-btn active" data-layer="all" type="button" title="Hiển thị tất cả địa điểm & thợ">
+              <span>🌟 Tất cả</span>
+            </button>
+            <button class="layer-tab-btn" data-layer="cafe" type="button" title="Quán cà phê view đẹp sống ảo">
+              <span>☕ Cà phê</span>
+            </button>
+            <button class="layer-tab-btn" data-layer="food" type="button" title="Quán ăn ngon & ẩm thực đặc sản">
+              <span>🍜 Quán ăn</span>
+            </button>
+            <button class="layer-tab-btn" data-layer="entertainment" type="button" title="Khu vui chơi, bảo tàng & check-in">
+              <span>🎡 Vui chơi</span>
+            </button>
+            <button class="layer-tab-btn" data-layer="spots" type="button" title="Góc chụp ảnh đẹp nổi tiếng">
+              <span>📸 Góc chụp</span>
+            </button>
+            <button class="layer-tab-btn" data-layer="photographers" type="button" title="Nhiếp ảnh gia quanh khu vực">
+              <span>📷 Thợ ảnh</span>
+            </button>
+          </div>
+
+          <!-- Dropdowns -->
+          <div class="filter-selects-row">
+            <select id="mapCitySelect" class="map-select">
+              <option value="all">Tất cả thành phố</option>
+              <option value="Hà Nội">Hà Nội</option>
+              <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+              <option value="Đà Lạt">Đà Lạt</option>
+              <option value="Đà Nẵng">Đà Nẵng</option>
+              <option value="Hội An">Hội An</option>
+            </select>
+            <select id="mapCategorySelect" class="map-select">
+              <option value="all">Tất cả thể loại</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Danh sách Cards cuộn mượt -->
+        <div id="sidebarList" class="sidebar-list" role="region" aria-live="polite">
+          <div style="text-align: center; padding: 40px 20px; color: #64748b;">
+            <span>Đang tải dữ liệu điểm chụp...</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Cột bên phải: Bản đồ Leaflet tương tác -->
+      <section class="map-canvas-container" aria-label="Bản đồ tương tác Leaflet">
+        <!-- Floating Quick City Selector trên map -->
+        <div class="map-floating-overlay">
+          <button class="map-quick-city-btn active" data-city="all" type="button">Toàn quốc</button>
+          <button class="map-quick-city-btn" data-city="Hà Nội" type="button">Hà Nội</button>
+          <button class="map-quick-city-btn" data-city="TP. Hồ Chí Minh" type="button">TP. Hồ Chí Minh</button>
+          <button class="map-quick-city-btn" data-city="Đà Lạt" type="button">Đà Lạt</button>
+          <button class="map-quick-city-btn" data-city="Đà Nẵng" type="button">Đà Nẵng</button>
+          <button class="map-quick-city-btn" data-city="Hội An" type="button">Hội An</button>
+        </div>
+
+        <!-- Bộ chuyển đổi chế độ xem bản đồ (Vệ tinh thật / Đường phố / Địa hình) -->
+        <div class="map-style-switcher" aria-label="Chế độ xem bản đồ">
+          <button type="button" class="map-style-btn active" data-style="satellite" title="Ảnh vệ tinh chụp thực tế từ vũ trụ">
+            <span>🛰️ Vệ tinh thật</span>
+          </button>
+          <button type="button" class="map-style-btn" data-style="street" title="Bản đồ đường phố chi tiết">
+            <span>🗺️ Đường phố</span>
+          </button>
+          <button type="button" class="map-style-btn" data-style="topo" title="Bản đồ địa hình tự nhiên">
+            <span>🏔️ Địa hình</span>
+          </button>
+        </div>
+
+        <!-- Canvas Leaflet -->
+        <div id="leafletMap"></div>
+      </section>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/account-header.js"></script>
+    <script src="/js/photo-map.js?v=1"></script>
+  </body>
+</html>

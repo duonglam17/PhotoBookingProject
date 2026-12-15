@@ -370,7 +370,7 @@ exports.login = async (req, res) => {
 exports.getCurrentUser = async (req, res) => {
   try {
     const [users] = await db.query(
-      'SELECT user_id, full_name, role FROM users WHERE user_id = ?',
+      'SELECT user_id, full_name, email, phone, dob, role FROM users WHERE user_id = ?',
       [req.auth.userId]
     );
 
@@ -393,6 +393,9 @@ exports.getCurrentUser = async (req, res) => {
       user: {
         id: user.user_id,
         fullName: user.full_name,
+        email: user.email,
+        phone: user.phone,
+        dob: user.dob ? String(user.dob).slice(0, 10) : null,
         role: user.role,
         photographerId,
       },
@@ -400,5 +403,94 @@ exports.getCurrentUser = async (req, res) => {
   } catch (error) {
     console.error('Lỗi tải tài khoản hiện tại:', error);
     res.status(500).json({ success: false, message: 'Không thể tải thông tin tài khoản.' });
+  }
+};
+
+// Cập nhật thông tin cá nhân (PUT /api/auth/profile)
+exports.updateProfile = async (req, res) => {
+  try {
+    const userId = Number(req.auth.userId);
+    const { fullName, phone, dob } = req.body || {};
+
+    if (!fullName || typeof fullName !== "string" || !fullName.trim()) {
+      return res.status(400).json({ success: false, message: "Họ và tên không được để trống." });
+    }
+
+    if (!phone || typeof phone !== "string" || !/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phone.trim())) {
+      return res.status(400).json({ success: false, message: "Số điện thoại không đúng định dạng Việt Nam (10 số, bắt đầu bằng 03, 05, 07, 08, 09)." });
+    }
+
+    // Kiểm tra trùng số điện thoại với tài khoản khác
+    const [existingUsers] = await db.execute(
+      "SELECT user_id FROM users WHERE phone = ? AND user_id != ?",
+      [phone.trim(), userId],
+    );
+    if (existingUsers.length > 0) {
+      return res.status(400).json({ success: false, message: "Số điện thoại này đã được sử dụng bởi tài khoản khác." });
+    }
+
+    await db.execute(
+      "UPDATE users SET full_name = ?, phone = ?, dob = ? WHERE user_id = ?",
+      [fullName.trim(), phone.trim(), dob || null, userId],
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Cập nhật thông tin cá nhân thành công!",
+      user: {
+        userId,
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        dob: dob || null,
+      },
+    });
+  } catch (error) {
+    console.error("Lỗi khi cập nhật hồ sơ cá nhân:", error);
+    return res.status(500).json({ success: false, message: "Không thể cập nhật hồ sơ cá nhân." });
+  }
+};
+
+// Đổi mật khẩu an toàn (PUT /api/auth/change-password)
+exports.changePassword = async (req, res) => {
+  try {
+    const userId = Number(req.auth.userId);
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới." });
+    }
+
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+      return res.status(400).json({ success: false, message: "Mật khẩu mới phải có ít nhất 8 ký tự." });
+    }
+
+    const [users] = await db.execute(
+      "SELECT password_hash FROM users WHERE user_id = ?",
+      [userId],
+    );
+    if (!users.length) {
+      return res.status(404).json({ success: false, message: "Tài khoản không tồn tại." });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, users[0].password_hash);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, message: "Mật khẩu hiện tại không chính xác." });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const newHash = await bcrypt.hash(newPassword, salt);
+
+    await db.execute(
+      "UPDATE users SET password_hash = ? WHERE user_id = ?",
+      [newHash, userId],
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Đổi mật khẩu thành công! Vui lòng sử dụng mật khẩu mới cho các lần đăng nhập tiếp theo.",
+    });
+  } catch (error) {
+    console.error("Lỗi khi đổi mật khẩu:", error);
+    return res.status(500).json({ success: false, message: "Lỗi hệ thống khi đổi mật khẩu." });
   }
 };

@@ -1,304 +1,559 @@
 <!doctype html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Xem hồ sơ và thông tin nhiếp ảnh gia trên Pdun.Foto." />
-    <title>Hồ sơ nhiếp ảnh gia | Pdun.Foto</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/design-system.css" />
-    <link rel="stylesheet" href="/css/photographer-profile.css" />
-    <link rel="stylesheet" href="/css/account-header.css" />
-  </head>
-  <body>
-    <header class="profile-topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="/" aria-label="Pdun.Foto trang chủ">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span>Pdun.Foto</span>
-        </a>
-        <nav class="main-nav" aria-label="Điều hướng chính">
-          <a href="/">Về Pdun.Foto</a>
-          <a class="active" href="/pages/photographers.html">Nhiếp ảnh gia</a>
-          <a href="/pages/my-bookings.html">Lịch đặt của tôi</a>
-          <a id="photographerScheduleLink" href="/pages/photographer-bookings.html" hidden>Lịch chụp <span id="photographerPendingBadge" class="photographer-pending-badge" hidden>0</span></a>
-          <a href="/pages/booking.html">Đặt lịch</a>
-          <a href="/pages/blogs.html">Blogs</a>
-        </nav>
-        <a class="account-link" data-account-link href="/pages/auth.html">Đăng nhập</a>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Xem hồ sơ và thông tin nhiếp ảnh gia trên Pdun.Foto." />
+  <title>Hồ sơ nhiếp ảnh gia | Pdun.Foto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/design-system.css" />
+  <link rel="stylesheet" href="/css/photographer-profile.css" />
+  <link rel="stylesheet" href="/css/account-header.css" />
+</head>
+
+<body>
+  <header class="profile-topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Pdun.Foto trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Pdun.Foto</span>
+      </a>
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <a href="/">Về Pdun.Foto</a>
+        <a class="active" href="/pages/photographers.html">Nhiếp ảnh gia</a>
+        <a href="/pages/my-bookings.html">Lịch đặt của tôi</a>
+        <a id="photographerScheduleLink" href="/pages/photographer-bookings.html" hidden><span
+            class="nav-schedule-label">📸 Lịch nhận chụp</span> <span id="photographerPendingBadge"
+            class="photographer-pending-badge" hidden>0</span></a>
+        <a href="/pages/booking.html">Đặt lịch</a>
+        <a href="/pages/blogs.html">Blogs</a>
+      </nav>
+      <a class="account-link" data-account-link href="/pages/auth.html">Đăng nhập</a>
+    </div>
+  </header>
+
+  <main class="profile-page" id="profilePage" aria-busy="true">
+    <div class="profile-notice" id="profileNotice" hidden>
+      <span class="notice-mark" aria-hidden="true">i</span>
+      <p id="profileNoticeText">Hồ sơ này đang chờ Pdun.Foto xác minh thông tin.</p>
+    </div>
+
+    <section class="profile-cover" aria-label="Ảnh bìa nhiếp ảnh gia">
+      <img id="coverImage" class="cover-image" alt="Ảnh bìa của nhiếp ảnh gia" />
+      <div class="cover-shade"></div>
+      <a class="back-link" href="/pages/photographers.html"><span aria-hidden="true">←</span> Tất cả nhiếp ảnh gia</a>
+      <button id="changeCoverButton" class="cover-edit-button" type="button" hidden>◎ Đổi ảnh bìa</button>
+      <input id="coverFileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+    </section>
+
+    <section class="profile-heading" aria-label="Thông tin nhiếp ảnh gia">
+      <div class="avatar-frame">
+        <img id="avatarImage" class="profile-avatar" alt="Ảnh đại diện nhiếp ảnh gia" />
+        <span id="avatarFallback" class="avatar-fallback" hidden></span>
       </div>
-    </header>
-
-    <main class="profile-page" id="profilePage" aria-busy="true">
-      <div class="profile-notice" id="profileNotice" hidden>
-        <span class="notice-mark" aria-hidden="true">i</span>
-        <p id="profileNoticeText">Hồ sơ này đang chờ Pdun.Foto xác minh thông tin.</p>
+      <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+      <button id="changeAvatarButton" class="avatar-edit-button" type="button" aria-label="Đổi ảnh đại diện"
+        hidden>◎</button>
+      <div class="identity-copy">
+        <p class="eyebrow">NHIẾP ẢNH GIA PDUN.FOTO</p>
+        <h1 id="photographerName">Đang tải hồ sơ...</h1>
+        <div class="identity-meta">
+          <span id="experienceLabel"></span>
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span id="locationLabel"></span>
+        </div>
       </div>
-
-      <section class="profile-cover" aria-label="Ảnh bìa nhiếp ảnh gia">
-        <img id="coverImage" class="cover-image" alt="Ảnh bìa của nhiếp ảnh gia" />
-        <div class="cover-shade"></div>
-        <a class="back-link" href="/pages/photographers.html"><span aria-hidden="true">←</span> Tất cả nhiếp ảnh gia</a>
-        <button id="changeCoverButton" class="cover-edit-button" type="button" hidden>◎ Đổi ảnh bìa</button>
-        <input id="coverFileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
-      </section>
-
-      <section class="profile-heading" aria-label="Thông tin nhiếp ảnh gia">
-        <div class="avatar-frame">
-          <img id="avatarImage" class="profile-avatar" alt="Ảnh đại diện nhiếp ảnh gia" />
-          <span id="avatarFallback" class="avatar-fallback" hidden></span>
-        </div>
-        <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
-        <button id="changeAvatarButton" class="avatar-edit-button" type="button" aria-label="Đổi ảnh đại diện" hidden>◎</button>
-        <div class="identity-copy">
-          <p class="eyebrow">NHIẾP ẢNH GIA PDUN.FOTO</p>
-          <h1 id="photographerName">Đang tải hồ sơ...</h1>
-          <div class="identity-meta">
-            <span id="experienceLabel"></span>
-            <span class="meta-dot" aria-hidden="true"></span>
-            <span id="locationLabel"></span>
-          </div>
-        </div>
+      <div class="heading-actions-wrap" style="display:flex; gap:10px; align-items:center;">
+        <button id="openPaymentConfigButton" class="payment-config-button" type="button" hidden>💳 Cài đặt thanh
+          toán</button>
         <button id="editProfileButton" class="edit-profile-button" type="button" hidden>✎ Chỉnh sửa hồ sơ</button>
-        <a id="bookButton" class="book-button" href="#" aria-disabled="true">
-          <span aria-hidden="true">＋</span> Đặt lịch chụp
-        </a>
-      </section>
-
-      <div id="profileError" class="profile-error" role="status" hidden>
-        <h2>Chưa thể tải hồ sơ</h2>
-        <p id="profileErrorMessage"></p>
-        <a href="/pages/photographers.html">Quay lại danh sách nhiếp ảnh gia</a>
       </div>
+      <a id="bookButton" class="book-button" href="#" aria-disabled="true">
+        <span aria-hidden="true">＋</span> Đặt lịch chụp
+      </a>
+    </section>
 
-      <div class="profile-layout" id="profileContent" hidden>
-        <aside class="profile-aside">
-          <section class="about-block">
-            <h2>Giới thiệu</h2>
-            <p id="photographerBio"></p>
-          </section>
-          <section class="about-block">
-            <h2>Thiết bị chụp</h2>
-            <p id="photographerEquipment"></p>
-          </section>
-          <section class="aside-section">
-            <h2>Khu vực hoạt động</h2>
-            <div id="locationTags" class="tag-list"></div>
-          </section>
-          <section class="aside-section">
-            <h2>Kinh nghiệm</h2>
-            <p id="experienceDetail" class="detail-copy"></p>
-          </section>
-          <section class="aside-section">
-            <h2>Thể loại chụp</h2>
-            <div id="specialtyTags" class="tag-list"></div>
-          </section>
-          <section class="aside-section">
-            <h2>Ngôn ngữ</h2>
-            <div id="languageTags" class="tag-list"></div>
-          </section>
-          <section class="aside-section">
-            <h2>Mô hình làm việc</h2>
-            <div id="workStyleTags" class="tag-list"></div>
-          </section>
-          <a id="portfolioLink" class="portfolio-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Xem portfolio bên ngoài <span aria-hidden="true">↗</span></a>
-          <section class="aside-section stats-section" aria-label="Thống kê">
-            <div class="stat-item"><strong id="bookingCount">0</strong><span>buổi chụp</span></div>
-            <div class="stat-item"><strong id="reviewCountAside">0</strong><span>đánh giá</span></div>
-          </section>
-          <form id="profileEditForm" class="profile-edit-form" hidden>
-            <label>Giới thiệu<textarea id="editBio" maxlength="2000" rows="3"></textarea></label>
-            <label>Thiết bị<input id="editEquipment" maxlength="5000" required /></label>
-            <label>Khu vực hoạt động<input id="editLocation" maxlength="255" required /></label>
-            <label>Kinh nghiệm<select id="editExperience" required>
-              <option>Dưới 1 năm</option><option>Từ 1-3 năm</option><option>Trên 3 năm</option><option>Trên 5 năm</option>
+    <div id="profileError" class="profile-error" role="status" hidden>
+      <h2>Chưa thể tải hồ sơ</h2>
+      <p id="profileErrorMessage"></p>
+      <a href="/pages/photographers.html">Quay lại danh sách nhiếp ảnh gia</a>
+    </div>
+
+    <div class="profile-layout" id="profileContent" hidden>
+      <aside class="profile-aside">
+        <section class="about-block">
+          <h2>Giới thiệu</h2>
+          <p id="photographerBio"></p>
+        </section>
+        <section class="about-block">
+          <h2>Thiết bị chụp</h2>
+          <p id="photographerEquipment"></p>
+        </section>
+        <section class="aside-section">
+          <h2>Khu vực hoạt động</h2>
+          <div id="locationTags" class="tag-list"></div>
+        </section>
+        <section class="aside-section">
+          <h2>Kinh nghiệm</h2>
+          <p id="experienceDetail" class="detail-copy"></p>
+        </section>
+        <section class="aside-section">
+          <h2>Thể loại chụp</h2>
+          <div id="specialtyTags" class="tag-list"></div>
+        </section>
+        <section class="aside-section">
+          <h2>Ngôn ngữ</h2>
+          <div id="languageTags" class="tag-list"></div>
+        </section>
+        <section class="aside-section">
+          <h2>Mô hình làm việc</h2>
+          <div id="workStyleTags" class="tag-list"></div>
+        </section>
+        <a id="portfolioLink" class="portfolio-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Xem
+          portfolio bên ngoài <span aria-hidden="true">↗</span></a>
+        <section class="aside-section stats-section" aria-label="Thống kê">
+          <div class="stat-item"><strong id="bookingCount">0</strong><span>buổi chụp</span></div>
+          <div class="stat-item"><strong id="reviewCountAside">0</strong><span>đánh giá</span></div>
+        </section>
+        <form id="profileEditForm" class="profile-edit-form" hidden>
+          <label>Giới thiệu<textarea id="editBio" maxlength="2000" rows="3"></textarea></label>
+          <label>Thiết bị<input id="editEquipment" maxlength="5000" required /></label>
+          <label>Khu vực hoạt động<input id="editLocation" maxlength="255" required /></label>
+          <label>Kinh nghiệm<select id="editExperience" required>
+              <option>Dưới 1 năm</option>
+              <option>Từ 1-3 năm</option>
+              <option>Trên 3 năm</option>
+              <option>Trên 5 năm</option>
             </select></label>
-            <label>Thể loại chụp<input id="editSpecialties" maxlength="255" placeholder="Cá nhân, Gia đình, Sự kiện" /></label>
-            <label>Ngôn ngữ<input id="editLanguages" maxlength="255" placeholder="Tiếng Việt, Tiếng Anh" /></label>
-            <label>Mô hình làm việc<input id="editWorkStyle" maxlength="100" placeholder="Cá nhân" /></label>
-            <button id="saveProfileButton" class="profile-save-button" type="submit">Lưu hồ sơ</button>
-          </form>
-        </aside>
+          <label>Thể loại chụp<input id="editSpecialties" maxlength="255"
+              placeholder="Cá nhân, Gia đình, Sự kiện" /></label>
+          <label>Ngôn ngữ<input id="editLanguages" maxlength="255" placeholder="Tiếng Việt, Tiếng Anh" /></label>
+          <label>Mô hình làm việc<input id="editWorkStyle" maxlength="100" placeholder="Cá nhân" /></label>
+          <fieldset class="payment-settings-fieldset">
+            <legend>Cài đặt thanh toán</legend>
+            <label for="editDepositPercent">Tiền cọc theo giá gói (%)
+              <input id="editDepositPercent" type="number" min="1" max="100" step="0.01" required />
+            </label>
+            <label class="payment-method-toggle" for="editBankTransferEnabled">
+              <input id="editBankTransferEnabled" type="checkbox" />
+              <span>Nhận chuyển khoản ngân hàng</span>
+            </label>
+            <div id="editBankTransferFields" class="payment-method-fields" hidden>
+              <label for="editBankCode">Mã ngân hàng VietQR<input id="editBankCode" maxlength="10"
+                  placeholder="MB, VCB" /></label>
+              <label for="editBankName">Tên ngân hàng<input id="editBankName" maxlength="120" /></label>
+              <label for="editBankAccountNumber">Số tài khoản<input id="editBankAccountNumber" inputmode="numeric"
+                  maxlength="34" /></label>
+              <label for="editBankAccountName">Tên chủ tài khoản<input id="editBankAccountName"
+                  maxlength="120" /></label>
+            </div>
+            <label class="payment-method-toggle" for="editMomoEnabled">
+              <input id="editMomoEnabled" type="checkbox" />
+              <span>Nhận chuyển tiền MoMo trực tiếp</span>
+            </label>
+            <div id="editMomoFields" class="payment-method-fields" hidden>
+              <label for="editMomoPhone">Số điện thoại MoMo<input id="editMomoPhone" type="tel" inputmode="tel"
+                  maxlength="20" placeholder="0901234567" /></label>
+              <label for="editMomoAccountName">Tên chủ tài khoản MoMo<input id="editMomoAccountName"
+                  maxlength="120" /></label>
+            </div>
+            <label class="payment-method-toggle" for="editCashEnabled">
+              <input id="editCashEnabled" type="checkbox" />
+              <span>Nhận thanh toán tiền mặt</span>
+            </label>
+            <p class="payment-settings-note">VNPAY do nền tảng quản lý. Tài khoản nhận tiền chỉ hiển thị cho khách sau
+              khi booking được xác nhận.</p>
+          </fieldset>
+          <button id="saveProfileButton" class="profile-save-button" type="submit">Lưu hồ sơ</button>
+        </form>
+      </aside>
 
-        <section class="work-section">
-          <div class="work-heading">
-            <div class="profile-tabs" role="tablist" aria-label="Nội dung hồ sơ">
-              <button class="profile-tab active" id="photosTab" type="button" role="tab" aria-selected="true" aria-controls="photosPanel" data-panel="photosPanel">
-                <span aria-hidden="true">▧</span> Ảnh đã chụp
-              </button>
-              <button class="profile-tab" id="reviewsTab" type="button" role="tab" aria-selected="false" aria-controls="reviewsPanel" data-panel="reviewsPanel">
-                <span aria-hidden="true">☆</span> Đánh giá
-                <span id="reviewCountLabel" class="review-count">0</span>
-              </button>
+      <section class="work-section">
+        <div class="work-heading">
+          <div class="profile-tabs" role="tablist" aria-label="Nội dung hồ sơ">
+            <button class="profile-tab active" id="photosTab" type="button" role="tab" aria-selected="true"
+              aria-controls="photosPanel" data-panel="photosPanel">
+              <span aria-hidden="true">▧</span> Ảnh đã chụp
+            </button>
+            <button class="profile-tab" id="reviewsTab" type="button" role="tab" aria-selected="false"
+              aria-controls="reviewsPanel" data-panel="reviewsPanel">
+              <span aria-hidden="true">☆</span> Đánh giá
+              <span id="reviewCountLabel" class="review-count">0</span>
+            </button>
+            <button class="profile-tab" id="paymentTab" type="button" role="tab" aria-selected="false"
+              aria-controls="paymentPanel" data-panel="paymentPanel" hidden>
+              <span aria-hidden="true">💳</span> Cấu hình thanh toán
+            </button>
+          </div>
+          <div class="gallery-actions" id="galleryActions" hidden>
+            <label class="gallery-action-button">＋ Thêm ảnh<input id="galleryFileInput" type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden /></label>
+            <button id="deletePhotosButton" class="gallery-action-button" type="button">⌫ Xóa ảnh</button>
+            <button id="sortPhotosButton" class="gallery-action-button" type="button">☷ Sắp xếp</button>
+            <button id="saveGalleryButton" class="gallery-action-button gallery-save-button" type="button" hidden>Lưu
+              thay đổi</button>
+          </div>
+          <a id="secondaryBookButton" class="small-book-link" href="#">Đặt lịch <span aria-hidden="true">→</span></a>
+        </div>
+
+        <p id="galleryGuidance" class="gallery-guidance" hidden>Ảnh trong bộ sưu tập phải do chính bạn chụp. Không đăng
+          ảnh khách hàng khi chưa được sự cho phép.</p>
+        <p id="profileSaveStatus" class="profile-save-status gallery-save-status" role="status" aria-live="polite"></p>
+
+        <section class="tab-panel photo-panel" id="photosPanel" role="tabpanel" aria-labelledby="photosTab">
+          <div class="portfolio-intro">
+            <div>
+              <h2>Ảnh đã chụp</h2>
+              <p>Những khoảnh khắc được lưu giữ qua ống kính.</p>
             </div>
-            <div class="gallery-actions" id="galleryActions" hidden>
-              <label class="gallery-action-button">＋ Thêm ảnh<input id="galleryFileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden /></label>
-              <button id="deletePhotosButton" class="gallery-action-button" type="button">⌫ Xóa ảnh</button>
-              <button id="sortPhotosButton" class="gallery-action-button" type="button">☷ Sắp xếp</button>
-              <button id="saveGalleryButton" class="gallery-action-button gallery-save-button" type="button" hidden>Lưu thay đổi</button>
+            <span id="ratingSummary" class="rating-summary"></span>
+          </div>
+          <div id="portfolioGrid" class="portfolio-grid"></div>
+          <div id="portfolioEmpty" class="empty-panel">
+            <span class="empty-icon" aria-hidden="true">▧</span>
+            <h3>Chưa có album ảnh</h3>
+            <p>Nhiếp ảnh gia chưa cập nhật ảnh.</p>
+          </div>
+        </section>
+
+        <section class="tab-panel reviews-panel" id="reviewsPanel" role="tabpanel" aria-labelledby="reviewsTab" hidden>
+          <div class="reviews-summary">
+            <div class="rating-score"><strong id="ratingValue">0.0</strong><span>★</span></div>
+            <div>
+              <h2>Đánh giá từ khách hàng</h2>
+              <p id="reviewsDescription"></p>
             </div>
-            <a id="secondaryBookButton" class="small-book-link" href="#">Đặt lịch <span aria-hidden="true">→</span></a>
+            <div class="realtime-status-pill" id="realtimeBadge" title="Kết nối trực tiếp thời gian thực">
+              <span class="realtime-dot"></span>
+              <span class="realtime-text">Real-time</span>
+            </div>
           </div>
 
-          <p id="galleryGuidance" class="gallery-guidance" hidden>Ảnh trong bộ sưu tập phải do chính bạn chụp. Không đăng ảnh khách hàng khi chưa được sự cho phép.</p>
-            <p id="profileSaveStatus" class="profile-save-status gallery-save-status" role="status" aria-live="polite"></p>
-
-          <section class="tab-panel photo-panel" id="photosPanel" role="tabpanel" aria-labelledby="photosTab">
-            <div class="portfolio-intro">
-              <div>
-                <h2>Ảnh đã chụp</h2>
-                <p>Những khoảnh khắc được lưu giữ qua ống kính.</p>
-              </div>
-              <span id="ratingSummary" class="rating-summary"></span>
-            </div>
-            <div id="portfolioGrid" class="portfolio-grid"></div>
-            <div id="portfolioEmpty" class="empty-panel">
-              <span class="empty-icon" aria-hidden="true">▧</span>
-              <h3>Chưa có album ảnh</h3>
-              <p>Nhiếp ảnh gia chưa cập nhật ảnh.</p>
-            </div>
-          </section>
-
-          <section class="tab-panel reviews-panel" id="reviewsPanel" role="tabpanel" aria-labelledby="reviewsTab" hidden>
-            <div class="reviews-summary">
-              <div class="rating-score"><strong id="ratingValue">0.0</strong><span>★</span></div>
-              <div>
-                <h2>Đánh giá từ khách hàng</h2>
-                <p id="reviewsDescription"></p>
-              </div>
-              <div class="realtime-status-pill" id="realtimeBadge" title="Kết nối trực tiếp thời gian thực">
-                <span class="realtime-dot"></span>
-                <span class="realtime-text">Real-time</span>
-              </div>
+          <!-- Khối gửi đánh giá & bình luận mới -->
+          <div class="review-compose-box" id="reviewComposeBox">
+            <div class="compose-header">
+              <h3 class="compose-title">Viết đánh giá & nhận xét</h3>
+              <span class="compose-sub">Chia sẻ cảm nhận về dịch vụ và chất lượng của nhiếp ảnh gia</span>
             </div>
 
-            <!-- Khối gửi đánh giá & bình luận mới -->
-            <div class="review-compose-box" id="reviewComposeBox">
-              <div class="compose-header">
-                <h3 class="compose-title">Viết đánh giá & nhận xét</h3>
-                <span class="compose-sub">Chia sẻ cảm nhận về dịch vụ và chất lượng của nhiếp ảnh gia</span>
+            <form id="reviewForm" class="review-compose-form">
+              <div class="form-row rating-picker-row">
+                <label class="form-label" id="starPickerLabel">Chọn số sao đánh giá: <span class="req">*</span></label>
+                <div class="star-rating-picker" id="starRatingPicker" role="radiogroup"
+                  aria-labelledby="starPickerLabel">
+                  <button type="button" class="star-picker-btn" data-value="1" aria-label="1 sao"
+                    title="1 sao - Rất tệ">★</button>
+                  <button type="button" class="star-picker-btn" data-value="2" aria-label="2 sao"
+                    title="2 sao - Chưa hài lòng">★</button>
+                  <button type="button" class="star-picker-btn" data-value="3" aria-label="3 sao"
+                    title="3 sao - Bình thường">★</button>
+                  <button type="button" class="star-picker-btn" data-value="4" aria-label="4 sao"
+                    title="4 sao - Tốt, hài lòng">★</button>
+                  <button type="button" class="star-picker-btn active" data-value="5" aria-label="5 sao"
+                    title="5 sao - Tuyệt vời">★</button>
+                  <span id="starFeedbackText" class="star-feedback-text">5/5 - Tuyệt vời, rất hài lòng!</span>
+                </div>
+                <input type="hidden" id="ratingInput" name="rating" value="5" />
               </div>
 
-              <form id="reviewForm" class="review-compose-form">
-                <div class="form-row rating-picker-row">
-                  <label class="form-label" id="starPickerLabel">Chọn số sao đánh giá: <span class="req">*</span></label>
-                  <div class="star-rating-picker" id="starRatingPicker" role="radiogroup" aria-labelledby="starPickerLabel">
-                    <button type="button" class="star-picker-btn" data-value="1" aria-label="1 sao" title="1 sao - Rất tệ">★</button>
-                    <button type="button" class="star-picker-btn" data-value="2" aria-label="2 sao" title="2 sao - Chưa hài lòng">★</button>
-                    <button type="button" class="star-picker-btn" data-value="3" aria-label="3 sao" title="3 sao - Bình thường">★</button>
-                    <button type="button" class="star-picker-btn" data-value="4" aria-label="4 sao" title="4 sao - Tốt, hài lòng">★</button>
-                    <button type="button" class="star-picker-btn active" data-value="5" aria-label="5 sao" title="5 sao - Tuyệt vời">★</button>
-                    <span id="starFeedbackText" class="star-feedback-text">5/5 - Tuyệt vời, rất hài lòng!</span>
+              <div class="form-row reviewer-identity-row" id="reviewerIdentityRow">
+                <div id="loggedInIdentity" class="logged-in-identity" hidden>
+                  <span class="user-avatar-tag" id="userAvatarTag">U</span>
+                  <span class="identity-text">Đang đánh giá với tư cách: <strong id="loggedInUserName">Người
+                      dùng</strong></span>
+                </div>
+                <div id="guestIdentity" class="guest-identity">
+                  <label for="clientNameInput" class="form-label">Họ tên của bạn: <span class="req">*</span></label>
+                  <div class="guest-input-wrap">
+                    <input type="text" id="clientNameInput" class="form-control"
+                      placeholder="Nhập tên của bạn (ví dụ: Mai Linh, Tuấn Anh...)" maxlength="70" />
+                    <span class="guest-login-tip">Đã có tài khoản? <a href="/pages/auth.html" id="reviewAuthLink">Đăng
+                        nhập ngay</a></span>
                   </div>
-                  <input type="hidden" id="ratingInput" name="rating" value="5" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="comment-label-wrap">
+                  <label for="reviewCommentInput" class="form-label">Nội dung nhận xét: <span
+                      class="req">*</span></label>
+                  <span id="commentCharCount" class="char-counter">0/1000</span>
+                </div>
+                <textarea id="reviewCommentInput" class="form-control comment-textarea" rows="3"
+                  placeholder="Chia sẻ trải nghiệm của bạn về buổi chụp, phong cách làm việc, sự đúng giờ và chất lượng ảnh..."
+                  maxlength="1000" required></textarea>
+              </div>
+
+              <div class="compose-actions">
+                <button type="submit" id="submitReviewButton" class="submit-review-btn">
+                  <span class="btn-spinner" id="reviewBtnSpinner" hidden></span>
+                  <span id="submitReviewBtnText">Gửi đánh giá</span>
+                </button>
+                <p id="reviewFormStatus" class="review-status-msg" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </div>
+
+          <!-- Thông báo cập nhật realtime khi có đánh giá mới từ người khác -->
+          <div id="realtimeLiveToast" class="realtime-live-toast" hidden>
+            <span class="live-icon">✨</span>
+            <span id="realtimeLiveMessage">Vừa có đánh giá mới từ khách hàng!</span>
+          </div>
+
+          <div id="reviewsEmpty" class="empty-panel">
+            <span class="empty-icon" aria-hidden="true">☆</span>
+            <h3 id="reviewsEmptyTitle">Chưa có đánh giá</h3>
+            <p id="reviewsEmptyMessage">Nhận xét từ khách hàng sẽ xuất hiện tại đây sau các buổi chụp.</p>
+          </div>
+          <div id="reviewsList" class="review-list" hidden></div>
+        </section>
+
+        <!-- TAB PANEL 3: CẤU HÌNH TÀI KHOẢN THANH TOÁN (CHO THỢ ẢNH) -->
+        <section class="tab-panel payment-panel" id="paymentPanel" role="tabpanel" aria-labelledby="paymentTab" hidden>
+          <div class="payment-config-header">
+            <div>
+              <h2>💳 Cấu hình tài khoản & Phương thức nhận tiền</h2>
+              <p>Khách hàng sẽ quét mã VietQR hoặc chuyển khoản trực tiếp đến tài khoản bạn cài đặt tại đây khi xác nhận
+                đơn chụp.</p>
+            </div>
+            <div id="paymentConfigStatusBadge" class="config-status-badge">Đang tải...</div>
+          </div>
+
+          <form id="standalonePaymentForm" class="standalone-payment-form">
+            <!-- KHỐI 1: TỶ LỆ ĐẶT CỌC -->
+            <div class="payment-card deposit-rate-card">
+              <div class="payment-card-header">
+                <span class="card-icon">📊</span>
+                <div>
+                  <h3>Tỷ lệ đặt cọc yêu cầu</h3>
+                  <p>Khách cần thanh toán khoản cọc này để bạn xác nhận giữ lịch chụp.</p>
+                </div>
+              </div>
+              <div class="deposit-rate-body">
+                <div class="rate-input-group">
+                  <input id="mainDepositPercent" type="number" min="1" max="100" step="1" value="30" required />
+                  <span class="rate-unit">%</span>
+                </div>
+                <div class="rate-quick-pills">
+                  <button type="button" class="rate-pill" data-rate="20">20%</button>
+                  <button type="button" class="rate-pill active" data-rate="30">30% (Khuyên dùng)</button>
+                  <button type="button" class="rate-pill" data-rate="50">50%</button>
+                  <button type="button" class="rate-pill" data-rate="100">100% (Tất toán)</button>
+                </div>
+                <p class="rate-hint">Ví dụ: Với gói chụp 1.000.000 đ và tỷ lệ 30%, khách hàng sẽ đặt cọc 300.000 đ trước
+                  buổi chụp.</p>
+              </div>
+            </div>
+
+            <!-- KHỐI 2: CHUYỂN KHOẢN NGÂN HÀNG VIETQR -->
+            <div class="payment-card vietqr-card">
+              <div class="payment-card-header">
+                <span class="card-icon">🏦</span>
+                <div class="card-header-text">
+                  <h3>Chuyển khoản Ngân hàng / Quét mã VietQR</h3>
+                  <p>Tự động tạo mã QR Napas247 chính xác số tiền và nội dung chuyển khoản cho khách.</p>
+                </div>
+                <label class="toggle-switch" title="Bật/tắt phương thức chuyển khoản">
+                  <input id="mainBankTransferEnabled" type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div id="mainBankFields" class="payment-card-body" hidden>
+                <div class="bank-form-grid">
+                  <div class="form-group bank-select-group">
+                    <label for="mainBankSelect">Chọn ngân hàng thụ hưởng <span class="req">*</span></label>
+                    <select id="mainBankSelect" class="form-control">
+                      <option value="">-- Chọn ngân hàng thụ hưởng --</option>
+                      <option value="MB" data-name="MB Bank (Ngân hàng Quân Đội)">MB Bank (Ngân hàng Quân Đội) - MB
+                      </option>
+                      <option value="VCB" data-name="Vietcombank (Ngoại Thương Việt Nam)">Vietcombank - VCB</option>
+                      <option value="TCB" data-name="Techcombank (Kỹ Thương Việt Nam)">Techcombank - TCB</option>
+                      <option value="ICB" data-name="VietinBank (Công Thương Việt Nam)">VietinBank - CTG/ICB</option>
+                      <option value="BIDV" data-name="BIDV (Đầu tư & Phát triển Việt Nam)">BIDV</option>
+                      <option value="ACB" data-name="ACB (Á Châu)">ACB (Á Châu)</option>
+                      <option value="VPB" data-name="VPBank (Việt Nam Thịnh Vượng)">VPBank</option>
+                      <option value="TPB" data-name="TPBank (Tiên Phong)">TPBank</option>
+                      <option value="STB" data-name="Sacombank (Sài Gòn Thương Tín)">Sacombank - STB</option>
+                      <option value="HDB" data-name="HDBank (Phát triển TP.HCM)">HDBank</option>
+                      <option value="VIB" data-name="VIB (Quốc Tế Việt Nam)">VIB</option>
+                      <option value="OCB" data-name="OCB (Phương Đông)">OCB</option>
+                      <option value="SHB" data-name="SHB (Sài Gòn - Hà Nội)">SHB</option>
+                      <option value="MSB" data-name="MSB (Hàng Hải)">MSB</option>
+                      <option value="OTHER" data-name="Ngân hàng khác">Ngân hàng khác (Tự nhập mã)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group bank-code-group" id="mainCustomBankCodeGroup" hidden>
+                    <label for="mainBankCode">Mã VietQR Ngân hàng <span class="req">*</span></label>
+                    <input id="mainBankCode" class="form-control" maxlength="10" placeholder="VD: MB, VCB, TCB..." />
+                  </div>
+
+                  <div class="form-group bank-name-group">
+                    <label for="mainBankName">Tên ngân hàng <span class="req">*</span></label>
+                    <input id="mainBankName" class="form-control" maxlength="120"
+                      placeholder="VD: Ngân hàng Quân Đội MB" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="mainBankAccountNumber">Số tài khoản ngân hàng <span class="req">*</span></label>
+                    <input id="mainBankAccountNumber" class="form-control font-mono" inputmode="numeric" maxlength="34"
+                      placeholder="VD: 0987654321..." />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="mainBankAccountName">Tên chủ tài khoản (Chữ hoa không dấu) <span
+                        class="req">*</span></label>
+                    <input id="mainBankAccountName" class="form-control uppercase" maxlength="120"
+                      placeholder="VD: PHAN VAN HAI" />
+                  </div>
                 </div>
 
-                <div class="form-row reviewer-identity-row" id="reviewerIdentityRow">
-                  <div id="loggedInIdentity" class="logged-in-identity" hidden>
-                    <span class="user-avatar-tag" id="userAvatarTag">U</span>
-                    <span class="identity-text">Đang đánh giá với tư cách: <strong id="loggedInUserName">Người dùng</strong></span>
+                <!-- LIVE VIETQR PREVIEW -->
+                <div class="vietqr-live-preview-box">
+                  <div class="qr-preview-info">
+                    <h4>📱 Mã VietQR xem trước của bạn</h4>
+                    <p>Mã QR này sẽ hiển thị cho khách hàng quét thanh toán tiền cọc trên đơn chụp.</p>
+                    <div class="qr-details-summary">
+                      <div><span>Ngân hàng:</span> <strong id="previewBankNameLabel">—</strong></div>
+                      <div><span>Số TK:</span> <strong id="previewAccountNumberLabel" class="font-mono">—</strong></div>
+                      <div><span>Chủ TK:</span> <strong id="previewAccountNameLabel">—</strong></div>
+                    </div>
                   </div>
-                  <div id="guestIdentity" class="guest-identity">
-                    <label for="clientNameInput" class="form-label">Họ tên của bạn: <span class="req">*</span></label>
-                    <div class="guest-input-wrap">
-                      <input type="text" id="clientNameInput" class="form-control" placeholder="Nhập tên của bạn (ví dụ: Mai Linh, Tuấn Anh...)" maxlength="70" />
-                      <span class="guest-login-tip">Đã có tài khoản? <a href="/pages/auth.html" id="reviewAuthLink">Đăng nhập ngay</a></span>
+                  <div class="qr-preview-image-wrap">
+                    <img id="mainVietQrLiveImage" src="" alt="Mã VietQR xem trước" hidden />
+                    <div id="mainVietQrPlaceholder" class="qr-placeholder">
+                      <span class="qr-icon-tag">📲</span>
+                      <small>Nhập số tài khoản & chọn ngân hàng để tạo mã QR tự động</small>
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <div class="form-row">
-                  <div class="comment-label-wrap">
-                    <label for="reviewCommentInput" class="form-label">Nội dung nhận xét: <span class="req">*</span></label>
-                    <span id="commentCharCount" class="char-counter">0/1000</span>
+            <!-- KHỐI 3: VÍ ĐIỆN TỬ MOMO -->
+            <div class="payment-card momo-card">
+              <div class="payment-card-header">
+                <span class="card-icon" style="background:#a50064; color:#fff;">M</span>
+                <div class="card-header-text">
+                  <h3>Ví điện tử MoMo</h3>
+                  <p>Nhận tiền chuyển qua số điện thoại ví MoMo trực tiếp.</p>
+                </div>
+                <label class="toggle-switch" title="Bật/tắt nhận tiền qua MoMo">
+                  <input id="mainMomoEnabled" type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div id="mainMomoFields" class="payment-card-body" hidden>
+                <div class="bank-form-grid">
+                  <div class="form-group">
+                    <label for="mainMomoPhone">Số điện thoại đăng ký MoMo (10 số) <span class="req">*</span></label>
+                    <input id="mainMomoPhone" class="form-control font-mono" type="tel" inputmode="tel" maxlength="20"
+                      placeholder="VD: 0901234567" />
                   </div>
-                  <textarea id="reviewCommentInput" class="form-control comment-textarea" rows="3" placeholder="Chia sẻ trải nghiệm của bạn về buổi chụp, phong cách làm việc, sự đúng giờ và chất lượng ảnh..." maxlength="1000" required></textarea>
+                  <div class="form-group">
+                    <label for="mainMomoAccountName">Tên chủ tài khoản MoMo <span class="req">*</span></label>
+                    <input id="mainMomoAccountName" class="form-control" maxlength="120"
+                      placeholder="VD: NGUYEN VAN A" />
+                  </div>
                 </div>
+              </div>
+            </div>
 
-                <div class="compose-actions">
-                  <button type="submit" id="submitReviewButton" class="submit-review-btn">
-                    <span class="btn-spinner" id="reviewBtnSpinner" hidden></span>
-                    <span id="submitReviewBtnText">Gửi đánh giá</span>
-                  </button>
-                  <p id="reviewFormStatus" class="review-status-msg" role="status" aria-live="polite"></p>
+            <!-- KHỐI 4: TIỀN MẶT -->
+            <div class="payment-card cash-card">
+              <div class="payment-card-header">
+                <span class="card-icon">💵</span>
+                <div class="card-header-text">
+                  <h3>Thanh toán tiền mặt trực tiếp</h3>
+                  <p>Cho phép khách thanh toán tiền mặt trực tiếp khi gặp mặt tại buổi chụp.</p>
                 </div>
-              </form>
+                <label class="toggle-switch" title="Bật/tắt nhận tiền mặt">
+                  <input id="mainCashEnabled" type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
             </div>
 
-            <!-- Thông báo cập nhật realtime khi có đánh giá mới từ người khác -->
-            <div id="realtimeLiveToast" class="realtime-live-toast" hidden>
-              <span class="live-icon">✨</span>
-              <span id="realtimeLiveMessage">Vừa có đánh giá mới từ khách hàng!</span>
+            <!-- KHỐI LƯU & THÔNG BÁO -->
+            <div class="payment-save-bar">
+              <div id="paymentSaveNotice" class="save-notice" hidden></div>
+              <button type="submit" id="savePaymentSettingsBtn" class="save-payment-btn">
+                <span>💾</span> Lưu cấu hình thanh toán
+              </button>
             </div>
-
-            <div id="reviewsEmpty" class="empty-panel">
-              <span class="empty-icon" aria-hidden="true">☆</span>
-              <h3 id="reviewsEmptyTitle">Chưa có đánh giá</h3>
-              <p id="reviewsEmptyMessage">Nhận xét từ khách hàng sẽ xuất hiện tại đây sau các buổi chụp.</p>
-            </div>
-            <div id="reviewsList" class="review-list" hidden></div>
-          </section>
+          </form>
         </section>
-      </div>
-    </main>
-
-    <!-- LIGHTBOX: XEM ANH TOAN BO DO PHAN GIAI VA CHAT LUONG CAO NHAT -->
-    <div id="photoLightboxModal" class="photo-lightbox-modal" role="dialog" aria-modal="true" aria-label="Xem ảnh chất lượng cao" hidden>
-      <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
-      <div class="lightbox-wrapper">
-        <!-- Floating Header Controls -->
-        <header class="lightbox-header">
-          <div class="lightbox-meta">
-            <span class="lightbox-badge-count" id="lightboxCounter">Ảnh 1 / 1</span>
-            <span class="lightbox-badge-res" id="lightboxResBadge">Đang tải...</span>
-          </div>
-          <div class="lightbox-toolbar">
-            <button type="button" id="lightboxZoomToggle" class="lightbox-tool-btn" title="Thu phóng kích thước thực (Phím Space)">
-              <span class="tool-icon">🔍</span>
-              <span id="lightboxZoomLabel">Phóng to 100%</span>
-            </button>
-            <a id="lightboxOpenOriginal" class="lightbox-tool-btn" href="#" target="_blank" rel="noopener noreferrer" title="Mở file ảnh gốc độ phân giải đầy đủ">
-              <span class="tool-icon">⤢</span>
-              <span>Ảnh gốc</span>
-            </a>
-            <button type="button" id="lightboxCloseButton" class="lightbox-tool-btn lightbox-close-btn" aria-label="Đóng (Phím Esc)" title="Đóng (Esc)">
-              <span>✕</span>
-            </button>
-          </div>
-        </header>
-
-        <!-- Main Display Canvas -->
-        <main class="lightbox-stage" id="lightboxStage">
-          <button type="button" id="lightboxPrevButton" class="lightbox-nav-btn prev-btn" aria-label="Ảnh trước (Mũi tên trái)" title="Ảnh trước (←)">
-            <span>‹</span>
-          </button>
-
-          <div class="lightbox-viewport" id="lightboxViewport">
-            <div id="lightboxSpinner" class="lightbox-spinner" hidden></div>
-            <img id="lightboxMainImage" class="lightbox-main-img" src="" alt="Ảnh độ phân giải cao" />
-          </div>
-
-          <button type="button" id="lightboxNextButton" class="lightbox-nav-btn next-btn" aria-label="Ảnh sau (Mũi tên phải)" title="Ảnh sau (→)">
-            <span>›</span>
-          </button>
-        </main>
-
-        <!-- Bottom Thumbnails Strip -->
-        <footer class="lightbox-footer">
-          <div class="lightbox-strip" id="lightboxThumbnailsStrip"></div>
-        </footer>
-      </div>
+      </section>
     </div>
+  </main>
+
+  <!-- LIGHTBOX: XEM ANH TOAN BO DO PHAN GIAI VA CHAT LUONG CAO NHAT -->
+  <div id="photoLightboxModal" class="photo-lightbox-modal" role="dialog" aria-modal="true"
+    aria-label="Xem ảnh chất lượng cao" hidden>
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-wrapper">
+      <!-- Floating Header Controls -->
+      <header class="lightbox-header">
+        <div class="lightbox-meta">
+          <span class="lightbox-badge-count" id="lightboxCounter">Ảnh 1 / 1</span>
+          <span class="lightbox-badge-res" id="lightboxResBadge">Đang tải...</span>
+        </div>
+        <div class="lightbox-toolbar">
+          <button type="button" id="lightboxZoomToggle" class="lightbox-tool-btn"
+            title="Thu phóng kích thước thực (Phím Space)">
+            <span class="tool-icon">🔍</span>
+            <span id="lightboxZoomLabel">Phóng to 100%</span>
+          </button>
+          <a id="lightboxOpenOriginal" class="lightbox-tool-btn" href="#" target="_blank" rel="noopener noreferrer"
+            title="Mở file ảnh gốc độ phân giải đầy đủ">
+            <span class="tool-icon">⤢</span>
+            <span>Ảnh gốc</span>
+          </a>
+          <button type="button" id="lightboxCloseButton" class="lightbox-tool-btn lightbox-close-btn"
+            aria-label="Đóng (Phím Esc)" title="Đóng (Esc)">
+            <span>✕</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Display Canvas -->
+      <main class="lightbox-stage" id="lightboxStage">
+        <button type="button" id="lightboxPrevButton" class="lightbox-nav-btn prev-btn"
+          aria-label="Ảnh trước (Mũi tên trái)" title="Ảnh trước (←)">
+          <span>‹</span>
+        </button>
+
+        <div class="lightbox-viewport" id="lightboxViewport">
+          <div id="lightboxSpinner" class="lightbox-spinner" hidden></div>
+          <img id="lightboxMainImage" class="lightbox-main-img" src="" alt="Ảnh độ phân giải cao" />
+        </div>
+
+        <button type="button" id="lightboxNextButton" class="lightbox-nav-btn next-btn"
+          aria-label="Ảnh sau (Mũi tên phải)" title="Ảnh sau (→)">
+          <span>›</span>
+        </button>
+      </main>
+
+      <!-- Bottom Thumbnails Strip -->
+      <footer class="lightbox-footer">
+        <div class="lightbox-strip" id="lightboxThumbnailsStrip"></div>
+      </footer>
+    </div>
+  </div>
 
 
-    <footer class="profile-footer">
-      <a href="/">Pdun.Foto</a>
-      <span>Your Moments, Our Passion!</span>
-    </footer>
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/photographer-profile.js"></script>
-    <script src="/js/account-header.js"></script>
-  </body>
+  <footer class="profile-footer">
+    <a href="/">Pdun.Foto</a>
+    <span>Your Moments, Our Passion!</span>
+  </footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/photographer-profile.js"></script>
+  <script src="/js/account-header.js"></script>
+</body>
+
 </html>

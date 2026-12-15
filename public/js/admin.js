@@ -1,4 +1,12 @@
 const token = localStorage.getItem('token') || '';
+const userRole = localStorage.getItem('userRole') || '';
+
+// Phân quyền bảo vệ: Chặn truy cập nếu không phải Admin
+if (!token || userRole !== 'admin') {
+  alert('Bạn không có quyền truy cập trang quản trị!');
+  window.location.replace('/pages/auth.html');
+}
+
 const adminStatus = document.getElementById('adminStatus');
 const photographerDialog = document.getElementById('photographerDialog');
 const photographerDetail = document.getElementById('photographerDetail');
@@ -375,6 +383,12 @@ async function loadBookings() {
   const rows = await api(`/api/admin/bookings?${parameters}`);
   const tbody = document.getElementById('bookingsTable');
   document.getElementById('bookingsEmpty').hidden = rows.length > 0;
+  const paymentBadges = {
+    unpaid: '<span class="status-pill pending">Chưa thanh toán</span>',
+    deposit_paid: '<span class="status-pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Đã cọc 30%</span>',
+    fully_paid: '<span class="status-pill active">Đã tất toán</span>',
+  };
+
   tbody.innerHTML = rows.map((booking) => `
     <tr>
       <td><strong>${escapeHtml(formatDate(booking.bookingDate))}</strong><br />${escapeHtml(String(booking.startTime || '').slice(0, 5))}</td>
@@ -384,6 +398,10 @@ async function loadBookings() {
       <td>${escapeHtml(booking.packageName)}<br /><small>${escapeHtml(formatMoney(booking.packagePrice))}</small></td>
       <td>${escapeHtml(booking.location)}</td>
       <td>${statusPill(booking.status, bookingLabels)}</td>
+      <td>
+        ${paymentBadges[booking.paymentStatus] || '<span class="status-pill pending">Chưa thanh toán</span>'}
+        <br /><small><strong>${formatMoney(booking.paidAmount)}</strong> / ${formatMoney(booking.packagePrice)}</small>
+      </td>
     </tr>
   `).join('');
 

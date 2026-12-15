@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/design-system.css" />
     <link rel="stylesheet" href="/css/booking.css" />
+    <link rel="stylesheet" href="/css/weather-reschedule.css?v=2" />
     <link rel="stylesheet" href="/css/account-header.css" />
   </head>
   <body>
@@ -22,6 +23,7 @@
         <nav class="nav" aria-label="Main navigation">
           <a href="/#about">Về Pdun.Foto</a>
           <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+          <a href="/pages/moodboard-studio.html">🎨 Moodboard</a>
           <a href="/pages/my-bookings.html">Lịch đặt của tôi</a>
           <a href="/pages/booking.html" class="active">Đặt lịch</a>
           <a href="/#reasons">Sự kiện</a>
@@ -86,11 +88,28 @@
             <div class="field-group">
               <label class="field-label">Chọn thời gian chụp</label>
               <div id="timeGrid" class="time-grid"></div>
+              <div id="weatherAdvisoryBox" class="booking-weather-advisory">Đang tải thẻ phân tích thời tiết & Giờ Vàng...</div>
             </div>
 
             <div class="field-group">
-              <label class="field-label" for="location">Địa điểm</label>
-              <input id="location" class="input" type="text" placeholder="Nhập địa điểm chụp" />
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label class="field-label" for="location" style="margin-bottom:0;">Địa điểm</label>
+                <a href="/pages/photo-map.html" target="_blank" style="font-size:12px; color:#ff650d; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+                  🗺️ Mở Bản đồ Tọa độ Hot ↗
+                </a>
+              </div>
+              <input id="location" class="input" type="text" placeholder="Nhập địa điểm chụp hoặc chọn gợi ý bên dưới" />
+              <div class="quick-spots-bar" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                <span style="font-size:11.5px; color:#64748b; line-height:24px;">Gợi ý:</span>
+                <button type="button" class="quick-spot-chip" data-spot="Cầu Long Biên, Hoàn Kiếm, Hà Nội" style="border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; font-size:11px; font-weight:600; padding:2px 8px; border-radius:6px; cursor:pointer;">Cầu Long Biên</button>
+                <button type="button" class="quick-spot-chip" data-spot="Hồ Tây & Bến Hàn Quốc, Tây Hồ, Hà Nội" style="border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; font-size:11px; font-weight:600; padding:2px 8px; border-radius:6px; cursor:pointer;">Hồ Tây</button>
+                <button type="button" class="quick-spot-chip" data-spot="Landmark 81, Bình Thạnh, TP. Hồ Chí Minh" style="border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; font-size:11px; font-weight:600; padding:2px 8px; border-radius:6px; cursor:pointer;">Landmark 81</button>
+                <button type="button" class="quick-spot-chip" data-spot="Hồ Tuyền Lâm & Rừng Thông, TP. Đà Lạt" style="border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; font-size:11px; font-weight:600; padding:2px 8px; border-radius:6px; cursor:pointer;">Hồ Tuyền Lâm</button>
+              </div>
+              <div id="locationPinPreview" class="location-pin-preview" style="display:none; margin-top:8px; padding:8px 12px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; font-size:12px; color:#15803d; align-items:center; justify-content:space-between;">
+                <span>📍 Định vị trên bản đồ: <strong id="resolvedLocationText"></strong></span>
+                <a id="viewOnMapLink" href="/pages/photo-map.html" target="_blank" style="color:#ff650d; font-weight:700; text-decoration:none;">🗺️ Xem ghim trên bản đồ ↗</a>
+              </div>
             </div>
 
             <div class="field-group extra-block">
@@ -207,7 +226,7 @@
 
     <div id="toast" class="toast" aria-live="polite"></div>
 
-    <script src="/js/booking.js"></script>
-    <script src="/js/account-header.js"></script>
+    <script src="/js/booking.js?v=3"></script>
+    <script src="/js/account-header.js?v=2"></script>
   </body>
 </html>

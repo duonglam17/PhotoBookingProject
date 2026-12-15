@@ -158,6 +158,10 @@ textarea {
   animation: fadeIn 0.4s var(--ease-out);
 }
 
+.selected-photographer-banner[hidden] {
+  display: none !important;
+}
+
 .selected-photographer-banner {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
@@ -531,6 +535,28 @@ textarea {
   color: var(--orange);
   box-shadow: 0 2px 8px rgba(255, 101, 13, 0.18);
   font-weight: 700;
+}
+
+.time-slot:disabled,
+.time-slot.busy {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+  background: #f1f5f9 !important;
+  color: #94a3b8 !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.time-slot-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: #ef4444;
+  line-height: 1;
 }
 
 .input,

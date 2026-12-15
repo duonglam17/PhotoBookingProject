@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Trang trưng bày Album ảnh kỷ niệm cao cấp (Private Client Showcase) - Pdun.Foto" />
+    <title id="pageTitle">Album Kỷ Niệm | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Montserrat:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/client-showcase.css" />
+  </head>
+  <body class="showcase-body">
+    <!-- Màn hình Khóa Bảo Mật bằng Mã PIN (PIN Gate) -->
+    <div id="pinGateOverlay" class="pin-gate-overlay" style="display:none;">
+      <div class="pin-card" id="pinCard">
+        <div class="pin-icon-wrap">🔒</div>
+        <h2 id="pinAlbumTitle" class="pin-title">Album được bảo mật</h2>
+        <p class="pin-desc">
+          Chủ nhân đã cài đặt mã PIN bảo vệ bộ ảnh này. Vui lòng nhập mã PIN để mở khóa.
+        </p>
+
+        <form id="pinForm" class="pin-form" onsubmit="event.preventDefault(); window.ClientShowcase.submitPin();">
+          <div class="pin-input-group">
+            <input
+              id="pinInput"
+              type="password"
+              maxlength="10"
+              placeholder="Nhập mã PIN..."
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+          <button type="submit" id="pinSubmitBtn" class="pin-btn">
+            Mở khóa Album ✨
+          </button>
+          <div id="pinErrorMsg" class="pin-error" style="display:none;"></div>
+        </form>
+
+        <div class="pin-footer-brand">
+          <span>Pdun.Foto • Private Showcase</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Màn hình chính của Showcase Album -->
+    <div id="showcaseApp" class="showcase-container" style="display:none;">
+      <!-- Thanh điều hướng nhỏ gọn trên cùng -->
+      <nav class="showcase-navbar">
+        <a href="/" class="showcase-brand">
+          <span class="brand-dot"></span>
+          <span>Pdun.Foto</span>
+        </a>
+        <div class="showcase-nav-actions">
+          <button type="button" id="btnToggleMusic" class="sc-action-btn" title="Bật/Tắt nhạc nền du dương">
+            <span id="musicIcon">🎵</span>
+            <span class="btn-text">Nhạc nền</span>
+          </button>
+          <button type="button" id="btnStartSlideshow" class="sc-action-btn" title="Bật chế độ trình chiếu toàn màn hình">
+            <span>▶️</span>
+            <span class="btn-text">Trình chiếu</span>
+          </button>
+          <button type="button" id="btnOpenQrModal" class="sc-action-btn sc-btn-highlight" title="Xem mã QR để quét và tải ảnh">
+            <span>📱</span>
+            <span class="btn-text">Mã QR</span>
+          </button>
+          <button type="button" id="btnCopyLink" class="sc-action-btn" title="Sao chép liên kết chia sẻ">
+            <span>🔗</span>
+            <span class="btn-text">Sao chép</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Banner tiêu đề phong cách Tạp chí cao cấp (Editorial Cover) -->
+      <header class="showcase-hero">
+        <div class="hero-badge">PRIVATE CLIENT SHOWCASE</div>
+        <h1 id="heroAlbumTitle" class="hero-title">Bộ Ảnh Kỷ Niệm</h1>
+        <div class="hero-meta">
+          <span id="heroClientName">Khách hàng: <strong>Nguyễn Thị Hà Linh</strong></span>
+          <span class="meta-dot">•</span>
+          <span id="heroPhotoCount">📸 0 bức ảnh</span>
+          <span class="meta-dot">•</span>
+          <span id="heroViewCount">👁️ 1 lượt xem</span>
+        </div>
+      </header>
+
+      <!-- Lưới ảnh Tạp chí Thời trang (Magazine Layout) -->
+      <main class="showcase-gallery-wrap">
+        <div id="galleryGrid" class="magazine-grid">
+          <!-- Các ảnh sẽ được render động tại đây -->
+        </div>
+      </main>
+
+      <!-- Khung giới thiệu Nhiếp ảnh gia & Viral Marketing Footnote -->
+      <section class="photographer-spotlight-section">
+        <div class="spotlight-card">
+          <div class="spotlight-header">
+            <div class="photog-avatar-ring">
+              <img id="spotlightAvatar" src="" alt="Nhiếp ảnh gia" />
+            </div>
+            <div class="spotlight-info">
+              <div class="spotlight-tag">NHIẾP ẢNH GIA THỰC HIỆN</div>
+              <h3 id="spotlightName" class="spotlight-name">Phan Văn Hải</h3>
+              <p id="spotlightMeta" class="spotlight-meta">📍 Hà Nội • ★ 5.0 (28 đánh giá)</p>
+            </div>
+          </div>
+          <p class="spotlight-quote">
+            "Mỗi khoảnh khắc là một câu chuyện vô giá. Rất vinh hạnh được đồng hành và ghi lại những nụ cười đẹp nhất của bạn."
+          </p>
+          <div class="spotlight-btn-row">
+            <a id="spotlightBookBtn" href="/pages/booking.html" class="spotlight-btn-primary">
+              📸 Đặt lịch chụp cùng thợ này
+            </a>
+            <a href="/" class="spotlight-btn-secondary">
+              ✨ Khám phá nền tảng Pdun.Foto
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer bản quyền -->
+      <footer class="showcase-footer">
+        <p>© 2026 Pdun.Foto • Nền tảng kết nối Nhiếp ảnh gia chuyên nghiệp hàng đầu</p>
+      </footer>
+    </div>
+
+    <!-- Modal Mã QR Chia Sẻ (QR Code Popup) -->
+    <div id="qrModal" class="sc-modal-overlay" style="display:none;">
+      <div class="sc-modal-card">
+        <div class="sc-modal-head">
+          <h3>📱 Quét Mã QR Chia Sẻ</h3>
+          <button type="button" class="sc-modal-close" onclick="window.ClientShowcase.closeQrModal()">✕</button>
+        </div>
+        <div class="sc-modal-body">
+          <p style="font-size:12.5px; color:#64748b; margin:0 0 16px; text-align:center;">
+            Đưa mã QR này cho bạn bè quét bằng Camera hoặc Zalo để cùng thưởng thức album!
+          </p>
+          <div class="qr-code-frame" id="qrCodeFrame">
+            <img id="qrModalImg" src="" alt="Mã QR Showcase" />
+          </div>
+          <div class="qr-link-box">
+            <input type="text" id="qrShareUrlInput" readonly value="" />
+            <button type="button" id="btnCopyModalLink" onclick="window.ClientShowcase.copyShareLink()">
+              Sao chép
+            </button>
+          </div>
+          <div class="qr-btn-row">
+            <button type="button" id="btnDownloadQr" class="sc-modal-btn-primary" onclick="window.ClientShowcase.downloadQrImage()">
+              ⬇️ Tải ảnh mã QR (In thiệp/bàn tiệc)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lightbox Xem Ảnh Lớn -->
+    <div id="showcaseLightbox" class="sc-lightbox-overlay" style="display:none;">
+      <button type="button" class="sc-lb-close" onclick="window.ClientShowcase.closeLightbox()">✕</button>
+      <button type="button" class="sc-lb-nav sc-lb-prev" onclick="window.ClientShowcase.prevPhoto()">‹</button>
+      <div class="sc-lb-content">
+        <img id="lightboxImg" src="" alt="Ảnh phóng to" />
+        <div class="sc-lb-footer">
+          <span id="lightboxCounter">1 / 10</span>
+          <span id="lightboxCaption" class="lb-caption"></span>
+          <a id="lightboxDownloadBtn" href="#" download class="lb-download-btn">⬇️ Tải ảnh gốc</a>
+        </div>
+      </div>
+      <button type="button" class="sc-lb-nav sc-lb-next" onclick="window.ClientShowcase.nextPhoto()">›</button>
+    </div>
+
+    <!-- Trình phát nhạc nền ẩn -->
+    <audio id="bgMusicPlayer" loop preload="none">
+      <source src="https://assets.mixkit.co/music/preview/mixkit-serene-view-443.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script src="/js/client-showcase.js"></script>
+  </body>
+</html>

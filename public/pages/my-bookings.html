@@ -8,7 +8,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/design-system.css" />
-    <link rel="stylesheet" href="/css/my-bookings.css" />
+    <link rel="stylesheet" href="/css/my-bookings.css?v=2" />
+    <link rel="stylesheet" href="/css/photo-proofing.css" />
+    <link rel="stylesheet" href="/css/weather-reschedule.css?v=2" />
+    <link rel="stylesheet" href="/css/chat-drawer.css" />
     <link rel="stylesheet" href="/css/account-header.css" />
   </head>
   <body>
@@ -16,8 +19,10 @@
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Pdun.Foto</a>
       <nav aria-label="Điều hướng chính">
         <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+        <a href="/pages/moodboard-studio.html">🎨 Moodboard</a>
         <a id="headerBookingLink" href="/pages/booking.html">Đặt lịch</a>
         <a class="active" href="/pages/my-bookings.html">Lịch của tôi</a>
+        <a href="/pages/client-profile.html">🖼️ Trang cá nhân</a>
       </nav>
       <a class="account-link" id="accountLink" data-account-link href="/pages/auth.html">Đăng nhập</a>
     </header>
@@ -26,8 +31,6 @@
       <div class="page-heading">
         <div>
           <p id="pageEyebrow" class="eyebrow">PDUN.FOTO / TÀI KHOẢN</p>
-          <h1 id="pageTitle">Lịch đặt của tôi</h1>
-          <p id="pageSubtitle" class="heading-copy">Theo dõi tình trạng và thông tin các buổi chụp của bạn.</p>
         </div>
         <div class="heading-action-group">
           <!-- Chuyển đổi góc nhìn cho thợ ảnh: Buổi chụp thợ nhận vs Buổi thợ đặt -->
@@ -39,14 +42,13 @@
           <button id="refreshScheduleBtn" class="refresh-schedule-btn" type="button" title="Làm mới lịch chụp">↻</button>
         </div>
       </div>
-
       <!-- THANH ĐIỀU KHIỂN & CHUYỂN ĐỔI CHẾ ĐỘ XEM: BẢNG LỊCH THÁNG VS DANH SÁCH -->
       <div class="bookings-toolbar">
         <div class="view-mode-toggles" role="radiogroup" aria-label="Chế độ hiển thị">
-          <button id="toggleCalendarViewBtn" class="view-mode-pill active" type="button" data-mode="calendar">📅 Bảng lịch tháng</button>
-          <button id="toggleListViewBtn" class="view-mode-pill" type="button" data-mode="list">📋 Danh sách chi tiết</button>
+          <button id="toggleListViewBtn" class="view-mode-pill active" type="button" data-mode="list">📋 Danh sách chi tiết</button>
+          <button id="toggleCalendarViewBtn" class="view-mode-pill" type="button" data-mode="calendar">📅 Bảng lịch tháng</button>
         </div>
-        <div class="booking-filters" role="group" aria-label="Lọc lịch đặt">
+        <div class="booking-filters" role="group" aria-label="Bộ lọc trạng thái">
           <button class="filter-button active" type="button" data-status="all">Tất cả</button>
           <button class="filter-button" type="button" data-status="pending">Chờ xác nhận</button>
           <button class="filter-button" type="button" data-status="confirmed">Đã xác nhận</button>
@@ -57,8 +59,13 @@
 
       <p id="listStatus" class="list-status" role="status" aria-live="polite">Đang tải lịch đặt...</p>
 
+      <section id="clientWeatherOverview" aria-live="polite"></section>
+
+      <!-- KHUNG DANH SÁCH CHI TIẾT (LIST VIEW) - MẶC ĐỊNH CHO KHÁCH HÀNG -->
+      <section id="bookingList" class="booking-list" aria-live="polite"></section>
+
       <!-- KHUNG BẢNG LỊCH THÁNG HIỂN THỊ TO (BIG CALENDAR VIEW) -->
-      <div id="bookingCalendarContainer" class="booking-calendar-container">
+      <div id="bookingCalendarContainer" class="booking-calendar-container" hidden>
         <div class="calendar-top-bar">
           <div class="calendar-nav">
             <button id="calPrevMonth" class="cal-nav-btn" type="button" title="Tháng trước">◀</button>
@@ -92,9 +99,6 @@
           </div>
         </div>
       </div>
-
-      <!-- KHUNG DANH SÁCH CHI TIẾT (LIST VIEW) -->
-      <section id="bookingList" class="booking-list" aria-live="polite" hidden></section>
     </main>
 
     <!-- MODAL XÁC NHẬN HỦY ĐƠN ĐẶT LỊCH -->
@@ -155,12 +159,318 @@
       </div>
     </div>
 
+    <!-- MODAL THANH TOÁN (PAYMENT MODAL) -->
+    <div id="paymentModal" class="payment-modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+      <div class="payment-modal-dialog">
+        <div class="payment-modal-header">
+          <div class="payment-modal-title-wrap">
+            <span class="payment-modal-icon" aria-hidden="true">💳</span>
+            <div>
+              <h2 id="payModalTitle" class="payment-modal-title">Thanh toán đơn đặt lịch</h2>
+              <span id="payModalSubtitle" class="payment-modal-subtitle">Mã đơn: <strong id="payModalBookingCode">—</strong></span>
+            </div>
+          </div>
+          <button id="payModalCloseBtn" class="payment-modal-close" type="button" aria-label="Đóng modal">&times;</button>
+        </div>
+
+        <div class="payment-modal-body">
+          <!-- Thẻ tóm tắt đơn và các mốc thanh toán -->
+          <div class="payment-summary-card">
+            <div class="pay-summary-grid">
+              <div class="pay-summary-col">
+                <span class="pay-summary-label">Gói chụp</span>
+                <strong id="payModalPackageName" class="pay-summary-value">—</strong>
+              </div>
+              <div class="pay-summary-col">
+                <span class="pay-summary-label">Tổng giá gói</span>
+                <strong id="payModalPackagePrice" class="pay-summary-value price-text">—</strong>
+              </div>
+              <div class="pay-summary-col">
+                <span class="pay-summary-label">Đã thanh toán</span>
+                <strong id="payModalPaidAmount" class="pay-summary-value paid-text">0 ₫</strong>
+              </div>
+              <div class="pay-summary-col">
+                <span class="pay-summary-label">Còn lại cần trả</span>
+                <strong id="payModalRemainingAmount" class="pay-summary-value remain-text">0 ₫</strong>
+              </div>
+            </div>
+
+            <div class="pay-progress-wrap">
+              <div class="pay-progress-bar">
+                <div id="payProgressBarFill" class="pay-progress-fill" style="width: 0%;"></div>
+              </div>
+              <div class="pay-milestones">
+                <span id="payMilestoneDeposit" class="pay-milestone">1. Đặt cọc <span id="depositMilestonePercent">30%</span></span>
+                <span id="payMilestoneFinal" class="pay-milestone">2. Tất toán <span id="balanceMilestonePercent">70%</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Khu vực chọn giai đoạn thanh toán (Cọc 30% hoặc Tất toán 70%) -->
+          <div id="payTypeSelectorBlock" class="pay-type-selector-block">
+            <label class="pay-field-label">Chọn khoản thanh toán:</label>
+            <div class="pay-type-options">
+              <label class="pay-type-option" id="payTypeDepositOption">
+                <input type="radio" name="payTypeRadio" value="deposit" id="payTypeDepositRadio" checked />
+                <span class="pay-type-content">
+                  <span class="pay-type-title">Đặt cọc giữ lịch (<span id="depositOptionPercent">30%</span>)</span>
+                  <strong class="pay-type-amount" id="payTypeDepositAmount">—</strong>
+                </span>
+              </label>
+              <label class="pay-type-option" id="payTypeBalanceOption">
+                <input type="radio" name="payTypeRadio" value="final_balance" id="payTypeBalanceRadio" />
+                <span class="pay-type-content">
+                  <span class="pay-type-title">Tất toán phần còn lại (<span id="balanceOptionPercent">70%</span>)</span>
+                  <strong class="pay-type-amount" id="payTypeBalanceAmount">—</strong>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Thông báo nếu đơn đã thanh toán đủ 100% -->
+          <div id="payFullyPaidNotice" class="pay-fully-paid-notice" hidden>
+            <span class="success-icon">🎉</span>
+            <div>
+              <strong>Đơn đặt lịch này đã được thanh toán đủ 100%!</strong>
+              <p>Bạn không cần phải thanh toán thêm bất kỳ khoản phí nào cho đơn này.</p>
+            </div>
+          </div>
+
+          <div id="paymentUnavailableNotice" class="pay-history-empty" hidden>
+            Thông tin thanh toán sẽ hiển thị sau khi nhiếp ảnh gia xác nhận booking.
+          </div>
+
+          <!-- Khu vực thanh toán (chỉ hiện khi chưa thanh toán hết) -->
+          <div id="paymentMethodsArea" class="payment-methods-area">
+            <!-- Tabs phương thức thanh toán -->
+            <label class="pay-field-label">Phương thức thanh toán:</label>
+            <div class="payment-method-tabs" role="tablist">
+              <button type="button" class="pay-method-tab active" data-method="bank_transfer" role="tab">
+                <span class="tab-icon">🏦</span>
+                <span>Chuyển khoản VietQR</span>
+              </button>
+              <button type="button" class="pay-method-tab" data-method="momo" role="tab">
+                <span class="tab-icon">👛</span>
+                <span>MoMo trực tiếp</span>
+              </button>
+              <button type="button" class="pay-method-tab" data-method="vnpay" role="tab">
+                <span class="tab-icon">💳</span>
+                <span>VNPAY nền tảng</span>
+              </button>
+              <button type="button" class="pay-method-tab" data-method="cash" role="tab">
+                <span class="tab-icon">💵</span>
+                <span>Tiền mặt</span>
+              </button>
+            </div>
+
+            <!-- Panel 1: Chuyển khoản VietQR (MB Bank) -->
+            <div id="payPanelVietqr" class="pay-method-panel active">
+              <div class="vietqr-layout">
+                <div class="qr-col">
+                  <div class="qr-frame">
+                    <img id="vietqrImage" src="" alt="Mã VietQR thanh toán" loading="lazy" />
+                    <div id="qrLoadingSpinner" class="qr-spinner" hidden>Đang tải mã VietQR...</div>
+                  </div>
+                  <span class="qr-hint">Quét mã bằng App ngân hàng bất kỳ để tự động điền thông tin</span>
+                </div>
+                <div class="bank-details-col">
+                  <div class="bank-info-table">
+                    <div class="bank-info-row">
+                      <span class="info-label">Ngân hàng:</span>
+                      <strong id="bankNameLabel" class="info-value">Chưa cấu hình</strong>
+                    </div>
+                    <div class="bank-info-row">
+                      <span class="info-label">Số tài khoản:</span>
+                      <div class="copy-cell">
+                        <strong id="bankAccountNumberLabel" class="info-value account-num">Chưa cấu hình</strong>
+                        <button type="button" id="btnCopyBankAccount" class="btn-copy" data-copy="" title="Sao chép số tài khoản">📋 Sao chép</button>
+                      </div>
+                    </div>
+                    <div class="bank-info-row">
+                      <span class="info-label">Chủ tài khoản:</span>
+                      <strong id="bankAccountNameLabel" class="info-value">Chưa cấu hình</strong>
+                    </div>
+                    <div class="bank-info-row">
+                      <span class="info-label">Số tiền:</span>
+                      <div class="copy-cell">
+                        <strong id="qrTransferAmount" class="info-value amount-highlight">0 ₫</strong>
+                        <button type="button" id="btnCopyAmount" class="btn-copy" data-copy="" title="Sao chép số tiền">📋 Sao chép</button>
+                      </div>
+                    </div>
+                    <div class="bank-info-row">
+                      <span class="info-label">Nội dung CK:</span>
+                      <div class="copy-cell">
+                        <strong id="qrTransferContent" class="info-value content-highlight">—</strong>
+                        <button type="button" id="btnCopyContent" class="btn-copy" data-copy="" title="Sao chép nội dung">📋 Sao chép</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="transfer-warning-box">
+                    Vui lòng giữ nguyên chính xác nội dung chuyển khoản để thợ đối soát giao dịch.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Ví MoMo -->
+            <div id="payPanelMomo" class="pay-method-panel" hidden>
+              <div class="momo-layout">
+                <div class="momo-card">
+                  <div class="momo-badge">Ví Điện Tử MoMo</div>
+                  <p>Mở ứng dụng MoMo và chuyển tiền tới tài khoản của nhiếp ảnh gia:</p>
+                  <div class="momo-info-box">
+                    <div class="momo-row"><span>Số điện thoại:</span> <strong id="momoAccountNumberLabel">Chưa cấu hình</strong></div>
+                    <div class="momo-row"><span>Chủ tài khoản:</span> <strong id="momoAccountNameLabel">Chưa cấu hình</strong></div>
+                    <div class="momo-row"><span>Số tiền:</span> <strong id="momoAmount" class="amount-highlight">0 ₫</strong></div>
+                    <div class="momo-row"><span>Lời nhắn MoMo:</span> <strong id="momoContent" class="content-highlight">—</strong></div>
+                  </div>
+                  <button type="button" id="btnCopyMomoAccount" class="btn-copy-momo" data-copy="">📋 Sao chép số MoMo</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: VNPAY (Sandbox) -->
+            <div id="payPanelVnpay" class="pay-method-panel" hidden>
+              <div class="vnpay-box">
+                <div class="vnpay-title">💳 Cổng thanh toán VNPAY</div>
+                <p>Hỗ trợ thanh toán bảo mật qua thẻ ATM nội địa hơn 40 ngân hàng, Visa/Mastercard/JCB.</p>
+                <div class="vnpay-amount-box">Số tiền giao dịch: <strong id="vnpayAmount">0 ₫</strong></div>
+                <p class="vnpay-note">VNPAY là phương thức do nền tảng quản lý; trạng thái chỉ được cập nhật sau khi hệ thống xác minh giao dịch.</p>
+              </div>
+            </div>
+
+            <!-- Panel 4: Tiền mặt -->
+            <div id="payPanelCash" class="pay-method-panel" hidden>
+              <div class="cash-box">
+                <div class="cash-icon">💵</div>
+                <h4>Thanh toán tiền mặt trực tiếp cho thợ chụp</h4>
+                <p>Bạn có thể thanh toán tiền mặt trực tiếp cho nhiếp ảnh gia khi gặp mặt vào ngày chụp hình.</p>
+                <div class="cash-amount-box">Số tiền cần thanh toán: <strong id="cashAmount">0 ₫</strong></div>
+                <p class="cash-hint">Nhiếp ảnh gia sẽ ghi nhận xác nhận thu tiền trên hệ thống sau khi nhận được tiền mặt từ bạn.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lịch sử giao dịch của đơn -->
+          <div class="pay-history-section">
+            <h4 class="pay-history-title">Lịch sử giao dịch của đơn này</h4>
+            <div id="payHistoryTableContainer" class="pay-history-container">
+              <!-- Render động bảng lịch sử -->
+            </div>
+          </div>
+        </div>
+
+        <div class="payment-modal-footer">
+          <button id="payModalCloseFooterBtn" class="btn-pay-secondary" type="button">Đóng</button>
+          <button id="payModalSimulateSuccessBtn" class="btn-pay-primary" type="button">
+            <span class="btn-icon">✓</span>
+            <span class="btn-text">Gửi yêu cầu xác nhận thanh toán</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST THÔNG BÁO -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+    <!-- MODAL HÓA ĐƠN ĐIỆN TỬ (ELECTRONIC INVOICE MODAL) -->
+    <div id="invoiceModal" class="invoice-modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+      <div class="invoice-modal-dialog">
+        <div class="invoice-modal-header">
+          <h3 id="invoiceModalTitle" class="invoice-modal-title">🧾 Hóa đơn điện tử & Phiếu thu</h3>
+          <button id="invoiceModalCloseBtn" class="invoice-modal-close" type="button" aria-label="Đóng hóa đơn">&times;</button>
+        </div>
+        <div class="invoice-modal-body">
+          <div class="invoice-sheet" id="invoiceSheet">
+            <div class="invoice-stamp">ĐÃ THANH TOÁN</div>
+            <div class="invoice-brand-row">
+              <div>
+                <h2 class="invoice-brand-name">Pdun.Foto</h2>
+                <p class="invoice-brand-sub">Nền tảng Đặt lịch & Dịch vụ Nhiếp ảnh chuyên nghiệp</p>
+              </div>
+              <div class="invoice-code-badge">
+                <div class="invoice-num" id="invNumber">INV-000000</div>
+                <div class="invoice-issue-date" id="invIssuedAt">Ngày lập: —</div>
+              </div>
+            </div>
+
+            <div class="invoice-grid-parties">
+              <div class="party-col">
+                <h4>Khách hàng (Người thanh toán)</h4>
+                <div class="party-name" id="invClientName">—</div>
+                <div class="party-meta" id="invClientPhone">SĐT: —</div>
+                <div class="party-meta" id="invClientEmail">Email: —</div>
+              </div>
+              <div class="party-col">
+                <h4>Nhiếp ảnh gia (Đơn vị chụp)</h4>
+                <div class="party-name" id="invPhotographerName">—</div>
+                <div class="party-meta" id="invPhotographerPhone">SĐT: —</div>
+                <div class="party-meta">Xác thực: Đối tác chính thức Pdun.Foto</div>
+              </div>
+            </div>
+
+            <div class="invoice-booking-summary">
+              <div class="invoice-booking-title" id="invBookingCode">Đơn chụp: #—</div>
+              <div class="invoice-booking-desc" id="invBookingDetails">Gói chụp: — · Thời gian: — · Địa điểm: —</div>
+            </div>
+
+            <table class="invoice-table">
+              <thead>
+                <tr>
+                  <th>Nội dung thanh toán</th>
+                  <th>Phương thức</th>
+                  <th>Mã đối soát Napas247</th>
+                  <th class="text-right">Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td id="invPaymentTypeDesc">Thanh toán cọc buổi chụp</td>
+                  <td id="invPaymentMethodDesc">VietQR (PayOS)</td>
+                  <td id="invTransactionCode" style="font-family:monospace; font-weight:600;">—</td>
+                  <td class="text-right"><strong id="invAmount" style="color:#e96737; font-size:15px;">—</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="invoice-total-card">
+              <div class="invoice-total-row">
+                <span>Giá gói chụp:</span>
+                <strong id="invPackagePrice">—</strong>
+              </div>
+              <div class="invoice-total-row">
+                <span>Thuế GTGT / Phí dịch vụ:</span>
+                <span>0 ₫ (Miễn phí)</span>
+              </div>
+              <div class="invoice-total-row grand-total">
+                <span>Đã quyết toán:</span>
+                <span class="invoice-grand-amount" id="invTotalPaid">—</span>
+              </div>
+            </div>
+
+            <div class="invoice-audit-note">
+              <span style="font-size:18px;">🔒</span>
+              <div>
+                <strong>Chứng từ điện tử hợp lệ:</strong> Giao dịch đã được hệ thống đối soát Napas247 / VietQR và máy chủ thanh toán của Pdun.Foto ghi nhận thành công vào lúc <span id="invPaidAt">—</span>.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="invoice-modal-footer">
+          <button type="button" class="btn-close-invoice" id="invoiceModalCloseFooterBtn">Đóng</button>
+          <button type="button" class="btn-print-invoice" id="invoicePrintBtn">
+            <span>🖨️</span> In hóa đơn
+          </button>
+        </div>
+      </div>
+    </div>
 
     <footer class="bookings-footer"><a href="/">Pdun.Foto</a><span>Hỗ trợ đặt lịch chụp hình</span></footer>
-    <script src="/js/my-bookings.js"></script>
-    <script src="/js/account-header.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/photo-proofing.js"></script>
+    <script src="/js/weather-reschedule.js?v=4"></script>
+    <script src="/js/chat-drawer.js"></script>
+    <script src="/js/my-bookings.js?v=3"></script>
+    <script src="/js/account-header.js?v=2"></script>
   </body>
 </html>

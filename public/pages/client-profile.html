@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Trang cá nhân & Bộ sưu tập Album ảnh kỷ niệm của khách hàng trên Pdun.Foto." />
+    <title>Trang cá nhân & Album ảnh | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/client-profile.css" />
+    <link rel="stylesheet" href="/css/weather-reschedule.css?v=2" />
+    <link rel="stylesheet" href="/css/account-header.css" />
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="/" aria-label="Pdun.Foto trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>Pdun.Foto
+      </a>
+      <nav aria-label="Điều hướng chính">
+        <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+        <a href="/pages/booking.html">Đặt lịch</a>
+        <a href="/pages/my-bookings.html">Lịch của tôi</a>
+        <a class="active" href="/pages/client-profile.html">🖼️ Trang cá nhân</a>
+      </nav>
+      <a class="account-link" data-account-link href="/pages/auth.html">Đăng nhập</a>
+    </header>
+
+    <main id="clientProfileMain" class="cp-main">
+      <div class="cp-empty-state">
+        <strong>Đang tải trang cá nhân...</strong>
+        <span>Vui lòng đợi trong giây lát.</span>
+      </div>
+    </main>
+
+    <!-- Lightbox Studio: Xem ảnh lớn + Tích chọn tối đa 10 ảnh yêu thích + Ghi chú sửa ảnh -->
+    <div id="cpLightbox" class="cp-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true">
+      <div class="cp-lb-main">
+        <div class="cp-lb-top">
+          <span id="cpLbCounter" style="font-size:13px; font-weight:700;">1 / 1</span>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <a id="cpLbDownload" href="#" download class="cp-btn-outline" style="padding:6px 12px; font-size:12px;">⬇️ Tải ảnh</a>
+          </div>
+        </div>
+        <div class="cp-lb-stage">
+          <button id="cpLbPrev" type="button" class="cp-lb-nav cp-lb-prev" aria-label="Ảnh trước">‹</button>
+          <img id="cpLbImg" src="" alt="Ảnh kỷ niệm" />
+          <button id="cpLbNext" type="button" class="cp-lb-nav cp-lb-next" aria-label="Ảnh tiếp theo">›</button>
+        </div>
+      </div>
+
+      <aside class="cp-lb-sidebar">
+        <div class="cp-lb-sidebar-head">
+          <div>
+            <div id="cpLbAlbumTitle" style="font-size:12px; font-weight:700; color:#e95700;">📁 Album</div>
+            <h3 id="cpLbFileName" style="margin:4px 0 0; font-size:15px; font-weight:800; color:#0f172a; word-break:break-all;">IMG_001.jpg</h3>
+            <div id="cpLbCredit" style="font-size:12px; color:#64748b; margin-top:4px;">📷 Nhiếp ảnh gia</div>
+          </div>
+          <button id="cpLbClose" type="button" class="cp-lb-close" aria-label="Đóng">&times;</button>
+        </div>
+
+        <div id="cpLbQuotaPill" class="cp-lb-quota-pill" hidden>
+          <span>Số ảnh đã tích chọn trong album</span>
+          <span id="cpLbQuotaValue">0 / 10</span>
+        </div>
+
+        <button id="cpLbFavBtn" type="button" class="cp-lb-fav-btn" hidden>
+          <span id="cpLbFavIcon">🤍</span>
+          <span id="cpLbFavText">Tích chọn ảnh yêu thích (cần sửa)</span>
+        </button>
+
+        <div id="cpLbNoteEditor" class="cp-lb-note-box" hidden>
+          <label for="cpLbNoteInput">💬 Ghi chú chỉnh sửa cho thợ ảnh</label>
+          <textarea id="cpLbNoteInput" maxlength="500" placeholder="VD: Làm mịn da nhẹ, xóa người ở góc phải, giữ màu nắng tự nhiên..."></textarea>
+          <button id="cpLbSaveNoteBtn" type="button" class="cp-btn-primary" style="width:100%; margin-top:8px;">💾 Lưu ghi chú chỉnh sửa</button>
+          <p id="cpLbNoteStatus" style="margin:6px 0 0; font-size:12px; color:#059669; font-weight:600;" hidden></p>
+        </div>
+
+        <div id="cpLbReadonlyNote" class="cp-lb-readonly-note" hidden>
+          <strong>💬 Ghi chú chỉnh sửa của khách:</strong>
+          <p id="cpLbReadonlyNoteText" style="margin:6px 0 0;"></p>
+        </div>
+
+        <div id="cpLbCaptionBox" style="font-size:12.5px; color:#475569; border-top:1px solid #f1f5f9; padding-top:10px;" hidden></div>
+      </aside>
+    </div>
+
+    <!-- Modal Chia Sẻ Album & Mã QR (Showcase Modal) -->
+    <div id="cpShowcaseModal" class="cp-showcase-modal" hidden aria-hidden="true" role="dialog" aria-modal="true">
+      <div class="cp-showcase-card">
+        <div class="cp-showcase-head">
+          <div>
+            <span style="font-size:11px; font-weight:800; color:#ff650d; letter-spacing:1px; text-transform:uppercase;">PRIVATE CLIENT SHOWCASE</span>
+            <h3 id="cpScModalAlbumTitle" style="margin:4px 0 0; font-size:16px; font-weight:700; color:#0f172a;">Chia sẻ Album</h3>
+          </div>
+          <button id="cpScModalClose" type="button" class="cp-modal-close-btn" aria-label="Đóng">&times;</button>
+        </div>
+
+        <div class="cp-showcase-body">
+          <p style="font-size:13px; color:#475569; margin:0 0 16px; line-height:1.5;">
+            Trang web độc lập giúp bạn bè, người thân xem bộ ảnh như một tạp chí thời trang mà không cần đăng ký tài khoản!
+          </p>
+
+          <div class="cp-sc-qr-box">
+            <div class="cp-sc-qr-frame">
+              <img id="cpScQrImg" src="" alt="Mã QR Album" />
+            </div>
+            <div class="cp-sc-qr-actions">
+              <button type="button" id="cpScDownloadQrBtn" class="cp-btn-outline" style="width:100%; font-size:12px; padding:7px 12px;">
+                ⬇️ Tải ảnh mã QR (In thiệp/bàn tiệc)
+              </button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">
+              🔗 Liên kết công khai độc lập:
+            </label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="cpScLinkInput" readonly style="flex:1; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; font-size:12px; color:#0f172a; outline:none;" />
+              <button type="button" id="cpScCopyLinkBtn" class="cp-btn-primary" style="padding:8px 14px; font-size:12px;">
+                Sao chép
+              </button>
+            </div>
+          </div>
+
+          <div class="cp-sc-settings-box">
+            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">
+              🔒 Cài đặt mã PIN bảo vệ (Tùy chọn):
+            </label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="cpScPinInput" maxlength="10" placeholder="VD: 1234 (để trống nếu mở tự do)" style="flex:1; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; font-size:12px; outline:none;" />
+              <button type="button" id="cpScSavePinBtn" class="cp-btn-outline" style="padding:8px 14px; font-size:12px; white-space:nowrap;">
+                Lưu mã PIN
+              </button>
+            </div>
+            <span id="cpScPinStatus" style="display:none; font-size:11.5px; color:#059669; font-weight:600; margin-top:4px;"></span>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid #f1f5f9;">
+            <a id="cpScOpenWebBtn" href="#" target="_blank" class="cp-btn-primary" style="flex:1; text-align:center; text-decoration:none; padding:10px 16px; font-size:13px; font-weight:700;">
+              ✨ Mở xem thử Album công khai →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="cp-footer">
+      <a href="/">Pdun.Foto</a>
+      <span>Lưu giữ trọn vẹn từng khoảnh khắc đáng nhớ</span>
+    </footer>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/weather-reschedule.js?v=4"></script>
+    <script src="/js/client-profile.js?v=2"></script>
+    <script src="/js/account-header.js?v=2"></script>
+  </body>
+</html>

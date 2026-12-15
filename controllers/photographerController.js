@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const jwt = require("jsonwebtoken");
+const notificationController = require("./notificationController");
 
 const allowedSorts = {
   newest: "p.photographer_id DESC",
@@ -106,8 +107,19 @@ exports.updateOwnPhotographerProfile = async (req, res) => {
     workStyle = '',
     coverUrl = null,
     photoUrls,
+    depositPercent = 30,
+    bankTransferEnabled = false,
+    bankCode = '',
+    bankName = '',
+    bankAccountNumber = '',
+    bankAccountName = '',
+    momoEnabled = false,
+    momoPhone = '',
+    momoAccountName = '',
+    cashEnabled = true,
   } = req.body;
   const photoUrlPattern = /^\/images\/uploads\/[A-Za-z0-9._-]+$/;
+  const bankAccountDigits = String(bankAccountNumber).replace(/\D/g, '');
 
   if (req.auth.role !== 'photographer') {
     return res.status(403).json({ success: false, message: 'Tài khoản này không phải nhiếp ảnh gia.' });
@@ -122,9 +134,23 @@ exports.updateOwnPhotographerProfile = async (req, res) => {
     typeof workStyle !== 'string' || workStyle.length > 100 ||
     !Array.isArray(photoUrls) || photoUrls.length > 12 ||
     photoUrls.some((url) => typeof url !== 'string' || !photoUrlPattern.test(url)) ||
-    (coverUrl !== null && (typeof coverUrl !== 'string' || !photoUrlPattern.test(coverUrl)))
+    (coverUrl !== null && (typeof coverUrl !== 'string' || !photoUrlPattern.test(coverUrl))) ||
+    typeof depositPercent !== 'number' || !Number.isFinite(depositPercent) || depositPercent < 1 || depositPercent > 100 ||
+    typeof bankTransferEnabled !== 'boolean' || typeof momoEnabled !== 'boolean' || typeof cashEnabled !== 'boolean' ||
+    typeof bankCode !== 'string' || bankCode.length > 10 ||
+    typeof bankName !== 'string' || bankName.length > 120 ||
+    typeof bankAccountNumber !== 'string' || bankAccountNumber.length > 34 ||
+    typeof bankAccountName !== 'string' || bankAccountName.length > 120 ||
+    typeof momoPhone !== 'string' || momoPhone.length > 20 ||
+    typeof momoAccountName !== 'string' || momoAccountName.length > 120 ||
+    (bankTransferEnabled && (
+      !/^[A-Za-z0-9]{2,10}$/.test(bankCode) || !bankName.trim() ||
+      !/^[0-9 -]{6,34}$/.test(bankAccountNumber.trim()) ||
+      bankAccountDigits.length < 6 || bankAccountDigits.length > 20 || !bankAccountName.trim()
+    )) ||
+    (momoEnabled && (!/^0\d{9}$/.test(momoPhone) || !momoAccountName.trim()))
   ) {
-    return res.status(400).json({ success: false, message: 'Thông tin hồ sơ hoặc danh sách ảnh không hợp lệ.' });
+    return res.status(400).json({ success: false, message: 'Thông tin hồ sơ hoặc cài đặt thanh toán không hợp lệ.' });
   }
 
   let connection;
@@ -153,6 +179,31 @@ exports.updateOwnPhotographerProfile = async (req, res) => {
          languages = VALUES(languages), work_style = VALUES(work_style), cover_url = VALUES(cover_url)`,
       [photographerId, bio.trim(), specialties.trim(), languages.trim(), workStyle.trim(), coverUrl],
     );
+    await connection.execute(
+      `INSERT INTO photographer_payment_settings
+         (photographer_id, deposit_percent, bank_transfer_enabled, bank_code, bank_name,
+          bank_account_number, bank_account_name, momo_enabled, momo_phone, momo_account_name, cash_enabled)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE deposit_percent = VALUES(deposit_percent),
+         bank_transfer_enabled = VALUES(bank_transfer_enabled), bank_code = VALUES(bank_code),
+         bank_name = VALUES(bank_name), bank_account_number = VALUES(bank_account_number),
+         bank_account_name = VALUES(bank_account_name), momo_enabled = VALUES(momo_enabled),
+         momo_phone = VALUES(momo_phone), momo_account_name = VALUES(momo_account_name),
+         cash_enabled = VALUES(cash_enabled)`,
+      [
+        photographerId,
+        depositPercent,
+        bankTransferEnabled,
+        bankCode.trim().toUpperCase(),
+        bankName.trim(),
+        bankAccountNumber.trim(),
+        bankAccountName.trim(),
+        momoEnabled,
+        momoPhone.trim(),
+        momoAccountName.trim(),
+        cashEnabled,
+      ],
+    );
     await connection.execute('DELETE FROM photographer_photos WHERE photographer_id = ?', [photographerId]);
     for (const photoUrl of photoUrls) {
       await connection.execute(
@@ -168,6 +219,146 @@ exports.updateOwnPhotographerProfile = async (req, res) => {
     res.status(500).json({ success: false, message: 'Không thể lưu hồ sơ nhiếp ảnh gia.' });
   } finally {
     if (connection) connection.release();
+  }
+};
+
+// Cập nhật riêng cài đặt tài khoản thanh toán của thợ (PUT /api/photographers/me/payment-settings)
+exports.updateOwnPaymentSettings = async (req, res) => {
+  try {
+    if (req.auth.role !== 'photographer') {
+      return res.status(403).json({ success: false, message: 'Chỉ tài khoản nhiếp ảnh gia mới có quyền cấu hình thanh toán.' });
+    }
+
+    const {
+      depositPercent = 30,
+      bankTransferEnabled = false,
+      bankCode = '',
+      bankName = '',
+      bankAccountNumber = '',
+      bankAccountName = '',
+      momoEnabled = false,
+      momoPhone = '',
+      momoAccountName = '',
+      cashEnabled = true,
+    } = req.body;
+
+    const numDeposit = Number(depositPercent);
+    const bankAccountDigits = String(bankAccountNumber || '').replace(/\D/g, '');
+
+    if (!Number.isFinite(numDeposit) || numDeposit < 1 || numDeposit > 100) {
+      return res.status(400).json({ success: false, message: 'Tỷ lệ tiền cọc phải từ 1% đến 100%.' });
+    }
+
+    if (bankTransferEnabled) {
+      if (!bankCode?.trim() || !bankName?.trim() || !bankAccountNumber?.trim() || !bankAccountName?.trim()) {
+        return res.status(400).json({ success: false, message: 'Vui lòng điền đầy đủ thông tin ngân hàng VietQR khi bật chuyển khoản.' });
+      }
+      if (bankAccountDigits.length < 6 || bankAccountDigits.length > 34) {
+        return res.status(400).json({ success: false, message: 'Số tài khoản ngân hàng không hợp lệ (từ 6 đến 34 số).' });
+      }
+    }
+
+    if (momoEnabled) {
+      if (!/^0\d{9}$/.test(String(momoPhone).trim()) || !momoAccountName?.trim()) {
+        return res.status(400).json({ success: false, message: 'Số điện thoại MoMo (10 số) và tên chủ tài khoản không hợp lệ.' });
+      }
+    }
+
+    const [profiles] = await db.execute(
+      'SELECT photographer_id FROM photographer_profiles WHERE user_id = ?',
+      [req.auth.userId],
+    );
+    if (!profiles.length) {
+      return res.status(404).json({ success: false, message: 'Tài khoản chưa có hồ sơ nhiếp ảnh gia.' });
+    }
+
+    const photographerId = profiles[0].photographer_id;
+
+    await db.execute(
+      `INSERT INTO photographer_payment_settings
+         (photographer_id, deposit_percent, bank_transfer_enabled, bank_code, bank_name,
+          bank_account_number, bank_account_name, momo_enabled, momo_phone, momo_account_name, cash_enabled)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE deposit_percent = VALUES(deposit_percent),
+         bank_transfer_enabled = VALUES(bank_transfer_enabled), bank_code = VALUES(bank_code),
+         bank_name = VALUES(bank_name), bank_account_number = VALUES(bank_account_number),
+         bank_account_name = VALUES(bank_account_name), momo_enabled = VALUES(momo_enabled),
+         momo_phone = VALUES(momo_phone), momo_account_name = VALUES(momo_account_name),
+         cash_enabled = VALUES(cash_enabled)`,
+      [
+        photographerId,
+        numDeposit,
+        Boolean(bankTransferEnabled),
+        String(bankCode).trim().toUpperCase(),
+        String(bankName).trim(),
+        String(bankAccountNumber).trim(),
+        String(bankAccountName).trim().toUpperCase(),
+        Boolean(momoEnabled),
+        String(momoPhone).trim(),
+        String(momoAccountName).trim(),
+        Boolean(cashEnabled),
+      ],
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Cập nhật tài khoản thanh toán thành công!',
+      data: {
+        depositPercent: numDeposit,
+        bankTransferEnabled: Boolean(bankTransferEnabled),
+        bankCode: String(bankCode).trim().toUpperCase(),
+        bankName: String(bankName).trim(),
+        bankAccountNumber: String(bankAccountNumber).trim(),
+        bankAccountName: String(bankAccountName).trim().toUpperCase(),
+        momoEnabled: Boolean(momoEnabled),
+        momoPhone: String(momoPhone).trim(),
+        momoAccountName: String(momoAccountName).trim(),
+        cashEnabled: Boolean(cashEnabled),
+      },
+    });
+  } catch (error) {
+    console.error('Lỗi khi cập nhật cài đặt thanh toán:', error);
+    return res.status(500).json({ success: false, message: 'Không thể lưu cài đặt thanh toán.' });
+  }
+};
+
+// Lấy riêng cài đặt thanh toán của thợ (GET /api/photographers/me/payment-settings)
+exports.getOwnPaymentSettings = async (req, res) => {
+  try {
+    if (req.auth.role !== 'photographer') {
+      return res.status(403).json({ success: false, message: 'Chỉ tài khoản nhiếp ảnh gia mới có quyền xem cài đặt thanh toán.' });
+    }
+    const [profiles] = await db.execute(
+      'SELECT photographer_id FROM photographer_profiles WHERE user_id = ?',
+      [req.auth.userId],
+    );
+    if (!profiles.length) {
+      return res.status(404).json({ success: false, message: 'Tài khoản chưa có hồ sơ nhiếp ảnh gia.' });
+    }
+    const photographerId = profiles[0].photographer_id;
+    const [rows] = await db.execute(
+      'SELECT * FROM photographer_payment_settings WHERE photographer_id = ?',
+      [photographerId],
+    );
+    const s = rows[0] || {};
+    return res.status(200).json({
+      success: true,
+      data: {
+        depositPercent: Number(s.deposit_percent) || 30,
+        bankTransferEnabled: Boolean(s.bank_transfer_enabled),
+        bankCode: s.bank_code || '',
+        bankName: s.bank_name || '',
+        bankAccountNumber: s.bank_account_number || '',
+        bankAccountName: s.bank_account_name || '',
+        momoEnabled: Boolean(s.momo_enabled),
+        momoPhone: s.momo_phone || '',
+        momoAccountName: s.momo_account_name || '',
+        cashEnabled: s.cash_enabled !== undefined ? Boolean(s.cash_enabled) : true,
+      },
+    });
+  } catch (error) {
+    console.error('Lỗi khi lấy cài đặt thanh toán:', error);
+    return res.status(500).json({ success: false, message: 'Không thể tải cài đặt thanh toán.' });
   }
 };
 
@@ -353,10 +544,21 @@ exports.getOwnPhotographerProfile = async (req, res) => {
          p.location AS locations,
          p.experience,
          (p.status = 'active') AS isVerified,
-         p.status
+         p.status,
+         COALESCE(ps.deposit_percent, 30) AS depositPercent,
+         COALESCE(ps.bank_transfer_enabled, 0) AS bankTransferEnabled,
+         COALESCE(ps.bank_code, '') AS bankCode,
+         COALESCE(ps.bank_name, '') AS bankName,
+         COALESCE(ps.bank_account_number, '') AS bankAccountNumber,
+         COALESCE(ps.bank_account_name, '') AS bankAccountName,
+         COALESCE(ps.momo_enabled, 0) AS momoEnabled,
+         COALESCE(ps.momo_phone, '') AS momoPhone,
+         COALESCE(ps.momo_account_name, '') AS momoAccountName,
+         COALESCE(ps.cash_enabled, 1) AS cashEnabled
        FROM photographer_profiles p
        INNER JOIN users u ON u.user_id = p.user_id
-      LEFT JOIN photographer_profile_details d ON d.photographer_id = p.photographer_id
+       LEFT JOIN photographer_profile_details d ON d.photographer_id = p.photographer_id
+       LEFT JOIN photographer_payment_settings ps ON ps.photographer_id = p.photographer_id
        WHERE p.user_id = ?`,
       [req.auth.userId],
     );
@@ -366,6 +568,10 @@ exports.getOwnPhotographerProfile = async (req, res) => {
     }
 
     const photographer = normalizePhotographer(rows[0]);
+    photographer.depositPercent = Number(photographer.depositPercent) || 30;
+    photographer.bankTransferEnabled = Number(photographer.bankTransferEnabled) === 1;
+    photographer.momoEnabled = Number(photographer.momoEnabled) === 1;
+    photographer.cashEnabled = Number(photographer.cashEnabled) === 1;
     photographer.photos = await getPhotographerPhotos(photographer.id);
     const [reviews] = await db.execute(
       `SELECT 
@@ -553,6 +759,25 @@ exports.createPhotographerReview = async (req, res) => {
       });
     }
 
+    try {
+      const [[photoProfile]] = await db.execute(
+        "SELECT user_id FROM photographer_profiles WHERE photographer_id = ?",
+        [Number(photographerId)],
+      );
+      if (photoProfile?.user_id) {
+        await notificationController.createAndEmitNotification({
+          userId: photoProfile.user_id,
+          title: "Đánh giá mới từ khách hàng",
+          message: `Bạn nhận được đánh giá ${rating} sao từ khách hàng ${clientName || "ẩn danh"}!`,
+          type: "review_received",
+          referenceId: Number(photographerId),
+          io,
+        });
+      }
+    } catch (notifErr) {
+      console.error("Lỗi gửi thông báo đánh giá:", notifErr);
+    }
+
     res.status(201).json({
       success: true,
       message: "Cảm ơn bạn đã gửi đánh giá!",
@@ -561,5 +786,213 @@ exports.createPhotographerReview = async (req, res) => {
   } catch (error) {
     console.error("Lỗi khi thêm đánh giá:", error);
     res.status(500).json({ success: false, message: "Không thể gửi đánh giá. Vui lòng thử lại sau." });
+  }
+};
+
+// Lấy danh sách ngày bận của thợ đang đăng nhập (GET /api/photographers/me/unavailable-slots)
+exports.getOwnUnavailableSlots = async (req, res) => {
+  try {
+    const [profiles] = await db.execute(
+      "SELECT photographer_id FROM photographer_profiles WHERE user_id = ?",
+      [req.auth.userId]
+    );
+
+    if (!profiles.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Chỉ tài khoản nhiếp ảnh gia mới có quyền quản lý lịch bận.",
+      });
+    }
+
+    const photographerId = profiles[0].photographer_id;
+    const [rows] = await db.execute(
+      `SELECT slot_id AS slotId, photographer_id AS photographerId,
+              DATE_FORMAT(slot_date, '%Y-%m-%d') AS slotDate,
+              start_time AS startTime, end_time AS endTime,
+              is_all_day AS isAllDay, reason, created_at AS createdAt
+       FROM photographer_unavailable_slots
+       WHERE photographer_id = ?
+       ORDER BY slot_date ASC, start_time ASC`,
+      [photographerId]
+    );
+
+    res.json({
+      success: true,
+      data: rows.map((r) => ({
+        ...r,
+        slotId: r.slotId ?? r.slot_id,
+        photographerId: r.photographerId ?? r.photographer_id,
+        slotDate: r.slotDate ?? r.slot_date,
+        startTime: r.startTime ?? r.start_time,
+        endTime: r.endTime ?? r.end_time,
+        isAllDay: Number(r.isAllDay ?? r.is_all_day) === 1,
+      })),
+    });
+  } catch (error) {
+    console.error("Lỗi lấy danh sách ngày bận:", error);
+    res.status(500).json({ success: false, message: "Không thể tải danh sách ngày bận." });
+  }
+};
+
+// Thợ thêm ngày/giờ bận mới (POST /api/photographers/me/unavailable-slots)
+exports.addUnavailableSlot = async (req, res) => {
+  try {
+    const [profiles] = await db.execute(
+      "SELECT photographer_id FROM photographer_profiles WHERE user_id = ?",
+      [req.auth.userId]
+    );
+
+    if (!profiles.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Chỉ tài khoản nhiếp ảnh gia mới có quyền tạo lịch bận.",
+      });
+    }
+
+    const photographerId = profiles[0].photographer_id;
+    const { slotDate, startTime, endTime, isAllDay = true, reason } = req.body;
+
+    if (!slotDate || !/^\d{4}-\d{2}-\d{2}$/.test(slotDate)) {
+      return res.status(400).json({
+        success: false,
+        message: "Ngày bận (slotDate) không hợp lệ (định dạng chuẩn YYYY-MM-DD).",
+      });
+    }
+
+    const allDayFlag = isAllDay === true || isAllDay === "true" || isAllDay === 1;
+
+    let validStartTime = null;
+    let validEndTime = null;
+
+    if (!allDayFlag) {
+      if (!startTime || !endTime) {
+        return res.status(400).json({
+          success: false,
+          message: "Vui lòng cung cấp giờ bắt đầu và giờ kết thúc khi không khóa cả ngày.",
+        });
+      }
+      validStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+      validEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+    }
+
+    const cleanReason = reason ? String(reason).trim().slice(0, 255) : "Bận việc cá nhân / Nghỉ phép";
+
+    const [result] = await db.execute(
+      `INSERT INTO photographer_unavailable_slots
+       (photographer_id, slot_date, start_time, end_time, is_all_day, reason)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        photographerId,
+        slotDate,
+        validStartTime,
+        validEndTime,
+        allDayFlag ? 1 : 0,
+        cleanReason,
+      ]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Đã thêm lịch bận thành công.",
+      data: {
+        slotId: result.insertId,
+        photographerId,
+        slotDate,
+        startTime: validStartTime,
+        endTime: validEndTime,
+        isAllDay: allDayFlag,
+        reason: cleanReason,
+      },
+    });
+  } catch (error) {
+    console.error("Lỗi khi thêm ngày bận:", error);
+    res.status(500).json({ success: false, message: "Không thể thêm lịch bận. Vui lòng thử lại sau." });
+  }
+};
+
+// Thợ xóa ngày bận để mở lại lịch (DELETE /api/photographers/me/unavailable-slots/:slotId)
+exports.deleteUnavailableSlot = async (req, res) => {
+  try {
+    const [profiles] = await db.execute(
+      "SELECT photographer_id FROM photographer_profiles WHERE user_id = ?",
+      [req.auth.userId]
+    );
+
+    if (!profiles.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Chỉ tài khoản nhiếp ảnh gia mới có quyền xóa lịch bận.",
+      });
+    }
+
+    const photographerId = profiles[0].photographer_id;
+    const slotId = Number(req.params.slotId);
+
+    if (!Number.isInteger(slotId) || slotId <= 0) {
+      return res.status(400).json({ success: false, message: "Mã lịch bận không hợp lệ." });
+    }
+
+    const [slots] = await db.execute(
+      "SELECT slot_id, photographer_id FROM photographer_unavailable_slots WHERE slot_id = ?",
+      [slotId]
+    );
+
+    if (!slots.length) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy lịch bận này." });
+    }
+
+    if (slots[0].photographer_id !== photographerId && req.auth.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền xóa lịch bận của nhiếp ảnh gia khác.",
+      });
+    }
+
+    await db.execute("DELETE FROM photographer_unavailable_slots WHERE slot_id = ?", [slotId]);
+
+    res.json({
+      success: true,
+      message: "Đã xóa lịch bận và mở lại thời gian làm việc.",
+    });
+  } catch (error) {
+    console.error("Lỗi khi xóa lịch bận:", error);
+    res.status(500).json({ success: false, message: "Không thể xóa lịch bận." });
+  }
+};
+
+// Lấy danh sách lịch bận công khai của một thợ ảnh (GET /api/photographers/:id/unavailable-slots)
+exports.getPhotographerUnavailableSlots = async (req, res) => {
+  try {
+    const photographerId = Number(req.params.id);
+    if (!Number.isInteger(photographerId) || photographerId <= 0) {
+      return res.status(400).json({ success: false, message: "Mã nhiếp ảnh gia không hợp lệ." });
+    }
+
+    const [rows] = await db.execute(
+      `SELECT slot_id AS slotId, photographer_id AS photographerId,
+              DATE_FORMAT(slot_date, '%Y-%m-%d') AS slotDate,
+              start_time AS startTime, end_time AS endTime,
+              is_all_day AS isAllDay, reason
+       FROM photographer_unavailable_slots
+       WHERE photographer_id = ?
+       ORDER BY slot_date ASC`,
+      [photographerId]
+    );
+
+    res.json({
+      success: true,
+      data: rows.map((r) => ({
+        ...r,
+        slotId: r.slotId ?? r.slot_id,
+        photographerId: r.photographerId ?? r.photographer_id,
+        slotDate: r.slotDate ?? r.slot_date,
+        startTime: r.startTime ?? r.start_time,
+        endTime: r.endTime ?? r.end_time,
+        isAllDay: Number(r.isAllDay ?? r.is_all_day) === 1,
+      })),
+    });
+  } catch (error) {
+    console.error("Lỗi khi lấy lịch bận của thợ:", error);
+    res.status(500).json({ success: false, message: "Không thể lấy lịch bận của nhiếp ảnh gia." });
   }
 };

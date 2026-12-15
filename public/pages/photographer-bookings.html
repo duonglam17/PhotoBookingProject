@@ -9,7 +9,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/design-system.css" />
-    <link rel="stylesheet" href="/css/photographer-bookings.css" />
+    <link rel="stylesheet" href="/css/photographer-bookings.css?v=4" />
+    <link rel="stylesheet" href="/css/photo-proofing.css" />
+    <link rel="stylesheet" href="/css/weather-reschedule.css?v=2" />
+    <link rel="stylesheet" href="/css/chat-drawer.css" />
     <link rel="stylesheet" href="/css/account-header.css" />
   </head>
   <body>
@@ -19,6 +22,7 @@
         <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
         <a href="/pages/photographer-profile.html?me=1">Hồ sơ của tôi</a>
         <a class="active" href="/pages/photographer-bookings.html">Lịch chụp</a>
+        <a href="/pages/photographer-client-gallery.html">🖼️ Đẩy ảnh cho khách</a>
       </nav>
       <a class="account-link" data-account-link href="/pages/auth.html">Đăng nhập</a>
     </header>
@@ -26,7 +30,18 @@
     <main class="schedule-page">
       <section class="schedule-heading">
         <div><p class="eyebrow">PDUN.FOTO / KHÔNG GIAN NHIẾP ẢNH GIA</p><h1>Lịch chụp của tôi</h1><p>Theo dõi yêu cầu mới và các buổi chụp đã xác nhận.</p></div>
-        <button id="refreshSchedule" class="refresh-button" type="button" aria-label="Làm mới lịch" title="Làm mới">↻</button>
+        <div class="schedule-heading-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <a href="/pages/photographer-client-gallery.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; background: linear-gradient(135deg, #ff650d, #ff8c42); border: none; border-radius: 999px; color: #fff; font-size: 13.5px; font-weight: 700; text-decoration: none; box-shadow: 0 3px 10px rgba(255,101,13,0.28); transition: all 0.2s;">
+            <span>🖼️</span> Đẩy ảnh lên trang khách
+          </a>
+          <button id="openBlockDatesModalBtn" type="button" class="block-dates-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: all 0.2s;">
+            <span>🔒</span> Quản lý ngày bận
+          </button>
+          <a href="/pages/photographer-profile.html?me=1#payment" class="payment-shortcut-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; background: #fff; border: 1px solid #fed7aa; border-radius: 999px; color: #ea580c; font-size: 13.5px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: all 0.2s;">
+            <span>💳</span> Cài đặt nhận tiền
+          </a>
+          <button id="refreshSchedule" class="refresh-button" type="button" aria-label="Làm mới lịch" title="Làm mới">↻</button>
+        </div>
       </section>
 
       <section id="newBookingAlert" class="new-booking-alert" hidden aria-live="polite">
@@ -35,15 +50,56 @@
         <a href="#requestsSection">Xem yêu cầu <span aria-hidden="true">↓</span></a>
       </section>
 
+      <section id="newEditRequestAlert" class="new-booking-alert new-edit-request-alert" hidden aria-live="polite">
+        <span class="alert-icon" aria-hidden="true">❤️</span>
+        <div><strong id="newEditRequestAlertTitle">Khách đã gửi ảnh yêu thích cần chỉnh sửa</strong><p id="newEditRequestAlertCopy"></p></div>
+        <a href="#editRequestsSection">Xem ảnh sửa ngay <span aria-hidden="true">↓</span></a>
+      </section>
+
       <section class="schedule-metrics" aria-label="Tổng quan lịch chụp">
         <article><span>Yêu cầu chờ xác nhận</span><strong id="pendingCount">—</strong></article>
+        <article id="editRequestMetricCard" class="metric-chat-card" style="cursor: pointer;" title="Bấm để xem ảnh khách yêu cầu chỉnh sửa"><span>Yêu cầu chỉnh sửa ảnh</span><strong id="editRequestMetricCount">0</strong></article>
         <article><span>Buổi đã xác nhận</span><strong id="confirmedCount">—</strong></article>
         <article><span>Buổi sắp tới</span><strong id="upcomingCount">—</strong></article>
+        <article id="chatMetricCard" class="metric-chat-card" style="cursor: pointer;" title="Bấm để xem hộp thư tin nhắn"><span>Tin nhắn khách hàng</span><strong id="unreadChatCount">0 tin mới</strong></article>
       </section>
+
+      <section id="weatherOverviewSection" class="schedule-section" aria-live="polite"></section>
 
       <section id="requestsSection" class="schedule-section">
         <div class="section-heading"><div><h2>Yêu cầu mới</h2><p>Chỉ lịch dành cho bạn mới xuất hiện tại đây.</p></div><span id="requestCountLabel" class="count-label"></span></div>
         <div id="requestList" class="booking-list" aria-live="polite"></div>
+      </section>
+
+      <!-- MỤC YÊU CẦU CHỈNH SỬA ẢNH TỪ KHÁCH HÀNG -->
+      <section id="editRequestsSection" class="schedule-section edit-requests-section">
+        <div class="section-heading">
+          <div>
+            <h2>🖼️ Yêu cầu chỉnh sửa ảnh từ khách hàng</h2>
+            <p>Tổng hợp toàn bộ ảnh khách đã tích chọn cần chỉnh sửa kèm ghi chú chi tiết của từng bức ảnh.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span id="editRequestCountLabel" class="count-label">0 yêu cầu</span>
+            <a href="/pages/photographer-client-gallery.html" class="edit-request-manage-link">Mở trang Đẩy ảnh cho khách →</a>
+          </div>
+        </div>
+        <div id="editRequestsList" class="edit-requests-list" aria-live="polite">
+          <div class="empty-state"><strong>Đang tải yêu cầu chỉnh sửa ảnh...</strong></div>
+        </div>
+      </section>
+
+      <!-- MỤC NHẬN TIN NHẮN TỪ KHÁCH HÀNG (CHAT INBOX) -->
+      <section id="chatInboxSection" class="schedule-section chat-inbox-section">
+        <div class="section-heading">
+          <div>
+            <h2>💬 Hộp thư trao đổi với khách hàng</h2>
+            <p>Tổng hợp các tin nhắn và trao đổi mới nhất từ khách hàng theo từng buổi chụp.</p>
+          </div>
+          <span id="chatInboxCountLabel" class="count-label">0 cuộc trò chuyện</span>
+        </div>
+        <div id="chatInboxList" class="chat-inbox-list" aria-live="polite">
+          <div class="chat-inbox-empty">Đang tải hộp thư trao đổi...</div>
+        </div>
       </section>
 
       <section class="schedule-section calendar-section">
@@ -57,7 +113,10 @@
             </div>
             <div class="calendar-weekdays" aria-hidden="true"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
             <div id="scheduleCalendarDays" class="calendar-days" role="group" aria-label="Chọn ngày xem lịch"></div>
-            <p class="calendar-legend"><span aria-hidden="true"></span> Có lịch đã xác nhận</p>
+            <div class="calendar-legend">
+              <span class="legend-item"><span class="legend-dot" aria-hidden="true"></span> Có lịch hẹn</span>
+              <span class="legend-item"><span class="legend-lock" aria-hidden="true">🔒</span> Khóa bận</span>
+            </div>
           </section>
           <section class="selected-day-schedule" aria-live="polite">
             <h3 id="selectedScheduleDate"></h3>
@@ -66,11 +125,61 @@
         </div>
         <input id="scheduleDate" type="hidden" />
       </section>
-      <p id="scheduleStatus" class="schedule-status" role="status" aria-live="polite">Đang tải lịch chụp...</p>
+      <p id="scheduleStatus" class="schedule-status" role="status" aria-live="polite"></p>
+
+      <!-- MODAL QUẢN LÝ NGÀY BẬN / LỊCH NGHỈ CỦA THỢ -->
+      <div id="blockDatesModal" hidden aria-hidden="true" role="dialog" aria-modal="true" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column; max-height: 90vh;">
+          <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">🔒 Quản lý ngày bận & Lịch nghỉ</h3>
+            <button id="closeBlockDatesModalBtn" type="button" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #64748b; line-height: 1;">&times;</button>
+          </div>
+          <div style="padding: 20px; overflow-y: auto;">
+            <!-- Form thêm ngày bận -->
+            <form id="addBlockDateForm" style="margin-bottom: 20px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+              <h4 style="margin: 0 0 10px 0; font-size: 13.5px; font-weight: 700; color: #334155;">Thêm ngày/giờ bận mới</h4>
+              <div style="margin-bottom: 10px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Chọn ngày</label>
+                <input type="date" id="blockDateInput" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px; box-sizing: border-box;" />
+              </div>
+              <div style="margin-bottom: 10px;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; color: #334155;">
+                  <input type="checkbox" id="blockAllDayCheckbox" checked /> Khóa cả ngày
+                </label>
+              </div>
+              <div id="blockTimeInputs" style="display: none; gap: 10px; margin-bottom: 10px;">
+                <div style="flex: 1;">
+                  <label style="display: block; font-size: 11.5px; color: #64748b; margin-bottom: 2px;">Từ giờ</label>
+                  <input type="time" id="blockStartTimeInput" style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;" />
+                </div>
+                <div style="flex: 1;">
+                  <label style="display: block; font-size: 11.5px; color: #64748b; margin-bottom: 2px;">Đến giờ</label>
+                  <input type="time" id="blockEndTimeInput" style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;" />
+                </div>
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Lý do (Tùy chọn)</label>
+                <input type="text" id="blockReasonInput" placeholder="VD: Nghỉ phép, Việc gia đình, Quay ngoại tỉnh..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;" />
+              </div>
+              <button type="submit" id="saveBlockDateBtn" style="width: 100%; padding: 9px; background: #ff6b00; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13.5px; cursor: pointer; transition: background 0.2s;">+ Khóa thời gian này</button>
+            </form>
+
+            <!-- Danh sách ngày đã khóa -->
+            <h4 style="margin: 0 0 10px 0; font-size: 13.5px; font-weight: 700; color: #334155;">Danh sách ngày/giờ đang khóa</h4>
+            <div id="blockedDatesList" style="display: flex; flex-direction: column; gap: 8px;">
+              <p style="font-size: 13px; color: #94a3b8; text-align: center; margin: 10px 0;">Đang tải danh sách...</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
 
     <footer class="schedule-footer"><a href="/">Pdun.Foto</a><span>Không bỏ lỡ lịch hẹn của bạn</span></footer>
-    <script src="/js/photographer-bookings.js"></script>
-    <script src="/js/account-header.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/photo-proofing.js"></script>
+    <script src="/js/weather-reschedule.js?v=4"></script>
+    <script src="/js/chat-drawer.js"></script>
+    <script src="/js/photographer-bookings.js?v=4"></script>
+    <script src="/js/account-header.js?v=2"></script>
   </body>
 </html>

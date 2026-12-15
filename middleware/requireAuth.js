@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../config/jwt");
 
 module.exports = (req, res, next) => {
   const authorization = req.get("authorization") || "";
@@ -9,7 +10,7 @@ module.exports = (req, res, next) => {
   }
 
   try {
-    req.auth = jwt.verify(token, process.env.JWT_SECRET || "development-only-secret");
+    req.auth = jwt.verify(token, getJwtSecret());
     next();
   } catch (error) {
     res.status(401).json({ success: false, message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." });

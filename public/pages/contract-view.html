@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title id="pageTitle">Hợp Đồng Dịch Vụ Nhiếp Ảnh | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/contract-view.css" />
+  </head>
+  <body class="contract-body">
+    <!-- Top Actions Toolbar (Ẩn khi in ấn) -->
+    <header class="contract-toolbar no-print">
+      <div class="ct-toolbar-left">
+        <a href="javascript:history.back()" class="ct-btn ct-btn-outline" id="backBtn">
+          ← Quay lại
+        </a>
+        <div class="ct-status-pill" id="contractStatusBadge">
+          <span class="status-dot"></span>
+          <span id="contractStatusText">Đang tải hợp đồng...</span>
+        </div>
+      </div>
+      <div class="ct-toolbar-right">
+        <button type="button" class="ct-btn ct-btn-outline" id="copyLinkBtn">
+          🔗 Sao chép link tra cứu
+        </button>
+        <button type="button" class="ct-btn ct-btn-outline" id="printBtn">
+          🖨️ In / Xuất PDF
+        </button>
+        <button type="button" class="ct-btn ct-btn-primary" id="openSignBtn" style="display:none;">
+          ✍️ Ký Tên Số Ngay
+        </button>
+      </div>
+    </header>
+
+    <!-- Trang Hợp Đồng Chuẩn Khổ A4 -->
+    <main class="contract-page-wrapper">
+      <article class="contract-paper" id="contractPaper">
+        <!-- Tiêu ngữ Quốc gia -->
+        <div class="contract-national-header">
+          <p class="ct-motto-country">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+          <p class="ct-motto-phrase">Độc lập - Tự do - Hạnh phúc</p>
+          <div class="ct-divider-line">---o0o---</div>
+        </div>
+
+        <div class="contract-header-title">
+          <h1 class="ct-main-title" id="contractTitle">HỢP ĐỒNG DỊCH VỤ NHIẾP ẢNH & BÀN GIAO TÁC PHẨM</h1>
+          <p class="ct-code-sub">Mã hợp đồng: <strong id="contractCode">...</strong></p>
+          <p class="ct-legal-basis">
+            Căn cứ Bộ luật Dân sự 2015 và Luật Giao dịch Điện tử 2023 của nước CHXHCN Việt Nam;
+            Hôm nay, hai bên thống nhất giao kết hợp đồng dịch vụ nhiếp ảnh trên nền tảng <strong>PDUN.FOTO</strong>.
+          </p>
+        </div>
+
+        <!-- Bảng Thông Tin Hai Bên -->
+        <section class="contract-parties-grid">
+          <div class="ct-party-box">
+            <h3 class="ct-party-title">BÊN A (BÊN THUÊ CHỤP - KHÁCH HÀNG)</h3>
+            <div class="ct-party-details">
+              <p><strong>Họ và tên:</strong> <span id="clientName">...</span></p>
+              <p><strong>Số điện thoại:</strong> <span id="clientPhone">...</span></p>
+              <p><strong>Email liên hệ:</strong> <span id="clientEmail">...</span></p>
+              <p><strong>Vai trò:</strong> Chủ sở hữu quyền hình ảnh cá nhân</p>
+            </div>
+          </div>
+
+          <div class="ct-party-box">
+            <h3 class="ct-party-title">BÊN B (BÊN NHẬN CHỤP - THỢ ẢNH)</h3>
+            <div class="ct-party-details">
+              <p><strong>Nhiếp ảnh gia:</strong> <span id="photographerName">...</span></p>
+              <p><strong>Số điện thoại:</strong> <span id="photographerPhone">...</span></p>
+              <p><strong>Email:</strong> <span id="photographerEmail">...</span></p>
+              <p><strong>Khu vực tác nghiệp:</strong> <span id="photographerLocation">Toàn quốc</span></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tóm Tắt Gói Dịch Vụ & Lịch Hẹn -->
+        <section class="contract-booking-summary">
+          <h3 class="ct-sec-heading">TÓM TẮT DỊCH VỤ & THỎA THUẬN TÀI CHÍNH</h3>
+          <table class="ct-summary-table">
+            <tbody>
+              <tr>
+                <td class="ct-td-label">Gói dịch vụ:</td>
+                <td class="ct-td-val"><strong id="summaryPackage">...</strong></td>
+                <td class="ct-td-label">Thời lượng:</td>
+                <td class="ct-td-val" id="summaryDuration">... phút</td>
+              </tr>
+              <tr>
+                <td class="ct-td-label">Thời gian chụp:</td>
+                <td class="ct-td-val" id="summaryDateTime">...</td>
+                <td class="ct-td-label">Địa điểm:</td>
+                <td class="ct-td-val" id="summaryLocation">...</td>
+              </tr>
+              <tr>
+                <td class="ct-td-label">Tổng chi phí:</td>
+                <td class="ct-td-val ct-price-highlight" id="summaryPrice">... VNĐ</td>
+                <td class="ct-td-label">Cam kết ảnh sửa:</td>
+                <td class="ct-td-val" id="summaryPhotos">... ảnh</td>
+              </tr>
+              <tr>
+                <td class="ct-td-label">Tiền cọc đã xác nhận:</td>
+                <td class="ct-td-val text-success" id="summaryDeposit">... VNĐ</td>
+                <td class="ct-td-label">Còn lại phải trả:</td>
+                <td class="ct-td-val text-danger" id="summaryRemaining">... VNĐ</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Điều Khoản Bảo Mật Quyền Riêng Tư (Khách hàng yêu cầu) -->
+        <section class="contract-privacy-banner" id="privacyBanner">
+          <div class="ct-privacy-header">
+            <span class="ct-shield-icon">🛡️</span>
+            <h4>ĐIỀU KHOẢN BẢO MẬT & QUYỀN SỞ HỮU HÌNH ẢNH</h4>
+          </div>
+          <p id="privacyTextDisplay" class="ct-privacy-text">
+            Bảo mật tuyệt đối: Thợ ảnh cam kết không đăng tải ảnh lên mạng xã hội hay chia sẻ cho bên thứ ba khi chưa được khách chấp thuận.
+          </p>
+          <div id="privacyToggleWrapper" class="ct-privacy-interactive no-print" style="display:none;">
+            <label class="ct-checkbox-custom">
+              <input type="checkbox" id="allowCommercialCheckbox" />
+              <span class="ct-check-label">Cho phép Thợ ảnh đăng tải một số ảnh đẹp lên Portfolio cá nhân</span>
+            </label>
+            <button type="button" class="ct-btn-sm" id="savePrivacyBtn">Lưu tùy chọn bảo mật</button>
+          </div>
+        </section>
+
+        <!-- Văn Bản Điều Khoản Chi Tiết -->
+        <section class="contract-terms-content">
+          <h3 class="ct-sec-heading">CÁC ĐIỀU KHOẢN HỢP ĐỒNG GIAO KẾT</h3>
+          <div class="ct-terms-box" id="termsContentDisplay">
+            <!-- Nội dung pháp lý chuẩn sẽ được render từ backend -->
+          </div>
+        </section>
+
+        <!-- Khu Vực Ký Tên Hai Bên & Mộc Số Điện Tử -->
+        <section class="contract-signatures-grid">
+          <!-- Chữ ký Bên A -->
+          <div class="ct-sign-column">
+            <p class="ct-sign-label">ĐẠI DIỆN BÊN A (KHÁCH HÀNG)</p>
+            <p class="ct-sign-sub">(Ký và ghi rõ họ tên bằng chữ ký số)</p>
+            <div class="ct-signature-box" id="clientSignBox">
+              <div class="ct-sign-placeholder" id="clientSignPlaceholder">
+                <span class="ct-sign-icon">✍️</span>
+                <p>Chưa ký kết</p>
+                <button type="button" class="ct-btn-sign-mini no-print" id="clientSignTriggerBtn" style="display:none;">Ký tên Bên A</button>
+              </div>
+              <div class="ct-signed-preview" id="clientSignedPreview" style="display:none;">
+                <img id="clientSignatureImg" alt="Chữ ký Bên A" class="ct-sig-img" />
+                <p class="ct-signer-name" id="clientSignerName">...</p>
+                <p class="ct-signed-date" id="clientSignedDate">...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mộc Dấu Đỏ Xác Thực Điện Tử (Chỉ hiện khi 2 bên đã ký) -->
+          <div class="ct-seal-column" id="officialSealWrap" style="display:none;">
+            <div class="ct-official-stamp">
+              <div class="ct-stamp-inner">
+                <div class="ct-stamp-star">★ ★ ★</div>
+                <div class="ct-stamp-title">PDUN.FOTO</div>
+                <div class="ct-stamp-badge">ĐÃ KÝ ĐIỆN TỬ</div>
+                <div class="ct-stamp-date" id="sealSignedDate">VERIFIED</div>
+                <div class="ct-stamp-sub">LUẬT GIAO DỊCH ĐIỆN TỬ</div>
+              </div>
+            </div>
+            <div class="ct-stamp-hash" id="stampHashDisplay">
+              <span>SHA-256 Verified Hash:</span>
+              <code id="verificationHashCode">...</code>
+            </div>
+          </div>
+
+          <!-- Chữ ký Bên B -->
+          <div class="ct-sign-column">
+            <p class="ct-sign-label">ĐẠI DIỆN BÊN B (NHIẾP ẢNH GIA)</p>
+            <p class="ct-sign-sub">(Ký và ghi rõ họ tên bằng chữ ký số)</p>
+            <div class="ct-signature-box" id="photographerSignBox">
+              <div class="ct-sign-placeholder" id="photographerSignPlaceholder">
+                <span class="ct-sign-icon">✍️</span>
+                <p>Chưa ký kết</p>
+                <button type="button" class="ct-btn-sign-mini no-print" id="photographerSignTriggerBtn" style="display:none;">Ký tên Bên B</button>
+              </div>
+              <div class="ct-signed-preview" id="photographerSignedPreview" style="display:none;">
+                <img id="photographerSignatureImg" alt="Chữ ký Bên B" class="ct-sig-img" />
+                <p class="ct-signer-name" id="photographerSignerName">...</p>
+                <p class="ct-signed-date" id="photographerSignedDate">...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Footer Chân Trang Kèm Mã QR Tra Cứu -->
+        <footer class="contract-paper-footer">
+          <div class="ct-footer-qr-wrap">
+            <img id="contractQrCodeImg" alt="QR Tra cứu hợp đồng" class="ct-footer-qr" />
+            <p class="ct-qr-note">Quét mã QR để tra cứu tính xác thực hợp đồng điện tử trực tuyến</p>
+          </div>
+          <div class="ct-footer-meta">
+            <p>Bản hợp đồng điện tử được chứng thực bởi <strong>Hệ thống Đặt lịch Nhiếp ảnh PDUN.FOTO</strong></p>
+            <p>Trang 1 / 1 — Mã tra cứu: <span id="footerContractCode">...</span></p>
+          </div>
+        </footer>
+      </article>
+    </main>
+
+    <!-- Modal Ký Tên Số (Digital Signature Pad) -->
+    <div id="signatureModal" class="ct-modal-overlay" style="display:none;">
+      <div class="ct-modal-card">
+        <div class="ct-modal-header">
+          <h3 class="ct-modal-title">✍️ Bảng Ký Tên Điện Tử (Digital Signature Pad)</h3>
+          <button type="button" class="ct-modal-close" id="closeSignModalBtn">✕</button>
+        </div>
+
+        <div class="ct-modal-body">
+          <p class="ct-sign-guide">
+            Vui lòng sử dụng <strong>chuột máy tính</strong> hoặc <strong>ngón tay/bút cảm ứng</strong> để ký tên vào khung chữ nhật bên dưới.
+          </p>
+
+          <!-- Tùy chọn bút ký -->
+          <div class="ct-pen-controls">
+            <div class="ct-pen-colors">
+              <button type="button" class="ct-pen-btn ct-pen-blue active" data-color="#1e3a8a" title="Mực xanh truyền thống"></button>
+              <button type="button" class="ct-pen-btn ct-pen-black" data-color="#0f172a" title="Mực đen trang trọng"></button>
+            </div>
+            <button type="button" class="ct-btn-clear" id="clearPadBtn">🗑️ Xóa nét ký</button>
+          </div>
+
+          <!-- Canvas Ký Tên -->
+          <div class="ct-canvas-wrapper">
+            <canvas id="signatureCanvas" width="560" height="220"></canvas>
+            <div class="ct-canvas-guide-line">Ký tên tại đây</div>
+          </div>
+
+          <!-- Tùy chọn quyền riêng tư hình ảnh (chỉ hiện khi khách ký) -->
+          <div class="ct-sign-privacy-opt" id="signModalPrivacyOpt" style="display:none;">
+            <label class="ct-checkbox-custom">
+              <input type="checkbox" id="modalAllowCommercialCheckbox" />
+              <span>Tôi đồng ý cho phép thợ ảnh đăng ảnh lên Portfolio/Mạng xã hội (Bỏ chọn nếu muốn <strong>BẢO MẬT TUYỆT ĐỐI</strong>).</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ct-modal-footer">
+          <button type="button" class="ct-btn ct-btn-outline" id="cancelSignBtn">Hủy bỏ</button>
+          <button type="button" class="ct-btn ct-btn-primary" id="confirmSignatureBtn">
+            ✅ Xác Nhận Chữ Ký & Lưu Hợp Đồng
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/contract-view.js"></script>
+  </body>
+</html>

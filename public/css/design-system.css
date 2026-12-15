@@ -302,8 +302,12 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ==========================================================================
-   ACCESSIBILITY: PREFERS-REDUCED-MOTION
+   ACCESSIBILITY & UTILITIES
    ========================================================================== */
+[hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

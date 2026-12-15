@@ -797,7 +797,7 @@
             const uploadedPhotos = await Promise.all(photoFiles.map(async (file) => {
               const uploadData = new FormData();
               uploadData.append("image", file);
-              const uploadResponse = await fetch("/api/upload", { method: "POST", body: uploadData });
+              const uploadResponse = await fetch("/api/upload/public-registration", { method: "POST", body: uploadData });
               const uploadResult = await uploadResponse.json();
               if (!uploadResponse.ok || !uploadResult.url) {
                 throw new Error(uploadResult.error || "Không thể tải ảnh lên.");

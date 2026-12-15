@@ -497,6 +497,27 @@ function setupOwnerEditor(photographer) {
   document.getElementById('changeCoverButton').hidden = false;
   document.getElementById('changeAvatarButton').hidden = false;
   document.getElementById('secondaryBookButton').hidden = true;
+
+  // Hiển thị nút "Cài đặt thanh toán" và Tab "Cấu hình thanh toán"
+  const openPaymentBtn = document.getElementById('openPaymentConfigButton');
+  if (openPaymentBtn) {
+    openPaymentBtn.hidden = false;
+    openPaymentBtn.addEventListener('click', () => {
+      switchProfileTab('paymentPanel');
+    });
+  }
+  const paymentTab = document.getElementById('paymentTab');
+  if (paymentTab) {
+    paymentTab.hidden = false;
+  }
+
+  // Khởi tạo bảng điều khiển cấu hình thanh toán độc lập
+  setupStandalonePaymentConfig(photographer);
+
+  // Tự động chuyển sang tab thanh toán nếu URL có hash #payment hoặc tham số ?tab=payment
+  if (window.location.hash === '#payment' || parameters.get('tab') === 'payment') {
+    switchProfileTab('paymentPanel');
+  }
   document.getElementById('editBio').value = photographer.bio || '';
   document.getElementById('editEquipment').value = photographer.equipment || '';
   document.getElementById('editLocation').value = (photographer.locations || []).join(', ');
@@ -504,6 +525,34 @@ function setupOwnerEditor(photographer) {
   document.getElementById('editSpecialties').value = photographer.specialties || '';
   document.getElementById('editLanguages').value = photographer.languages || '';
   document.getElementById('editWorkStyle').value = photographer.workStyle || '';
+  document.getElementById('editDepositPercent').value = photographer.depositPercent ?? 30;
+  document.getElementById('editBankTransferEnabled').checked = Boolean(photographer.bankTransferEnabled);
+  document.getElementById('editBankCode').value = photographer.bankCode || '';
+  document.getElementById('editBankName').value = photographer.bankName || '';
+  document.getElementById('editBankAccountNumber').value = photographer.bankAccountNumber || '';
+  document.getElementById('editBankAccountName').value = photographer.bankAccountName || '';
+  document.getElementById('editMomoEnabled').checked = Boolean(photographer.momoEnabled);
+  document.getElementById('editMomoPhone').value = photographer.momoPhone || '';
+  document.getElementById('editMomoAccountName').value = photographer.momoAccountName || '';
+  document.getElementById('editCashEnabled').checked = Boolean(photographer.cashEnabled);
+
+  const bankFields = document.getElementById('editBankTransferFields');
+  const momoFields = document.getElementById('editMomoFields');
+  const updatePaymentFieldVisibility = () => {
+    const bankEnabled = document.getElementById('editBankTransferEnabled').checked;
+    const momoEnabled = document.getElementById('editMomoEnabled').checked;
+    bankFields.hidden = !bankEnabled;
+    momoFields.hidden = !momoEnabled;
+    for (const id of ['editBankCode', 'editBankName', 'editBankAccountNumber', 'editBankAccountName']) {
+      document.getElementById(id).required = bankEnabled;
+    }
+    for (const id of ['editMomoPhone', 'editMomoAccountName']) {
+      document.getElementById(id).required = momoEnabled;
+    }
+  };
+  document.getElementById('editBankTransferEnabled').addEventListener('change', updatePaymentFieldVisibility);
+  document.getElementById('editMomoEnabled').addEventListener('change', updatePaymentFieldVisibility);
+  updatePaymentFieldVisibility();
 
   document.getElementById('editProfileButton').addEventListener('click', () => {
     const form = document.getElementById('profileEditForm');
@@ -574,7 +623,12 @@ async function uploadImage(file) {
   const formData = new FormData();
   formData.append('image', file);
   try {
-    const response = await fetch('/api/upload', { method: 'POST', body: formData });
+    const token = localStorage.getItem('token') || '';
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
     const result = await response.json();
     if (!response.ok || !result.url) throw new Error(result.error || 'Không thể tải ảnh lên.');
     status.textContent = 'Ảnh đã tải lên. Nhấn Lưu hồ sơ để áp dụng thay đổi.';
@@ -643,6 +697,16 @@ async function saveOwnProfile(event) {
         workStyle: document.getElementById('editWorkStyle').value.trim(),
         coverUrl: profileState.coverUrl,
         photoUrls: profileState.photos,
+        depositPercent: Number(document.getElementById('editDepositPercent').value),
+        bankTransferEnabled: document.getElementById('editBankTransferEnabled').checked,
+        bankCode: document.getElementById('editBankCode').value.trim(),
+        bankName: document.getElementById('editBankName').value.trim(),
+        bankAccountNumber: document.getElementById('editBankAccountNumber').value.trim(),
+        bankAccountName: document.getElementById('editBankAccountName').value.trim(),
+        momoEnabled: document.getElementById('editMomoEnabled').checked,
+        momoPhone: document.getElementById('editMomoPhone').value.trim(),
+        momoAccountName: document.getElementById('editMomoAccountName').value.trim(),
+        cashEnabled: document.getElementById('editCashEnabled').checked,
       }),
     });
     const result = await response.json();
@@ -658,6 +722,10 @@ async function saveOwnProfile(event) {
       specialties: document.getElementById('editSpecialties').value.trim(),
       languages: document.getElementById('editLanguages').value.trim(),
       workStyle: document.getElementById('editWorkStyle').value.trim(),
+      depositPercent: Number(document.getElementById('editDepositPercent').value),
+      bankTransferEnabled: document.getElementById('editBankTransferEnabled').checked,
+      momoEnabled: document.getElementById('editMomoEnabled').checked,
+      cashEnabled: document.getElementById('editCashEnabled').checked,
     };
     document.getElementById('photographerBio').textContent = profileState.photographer.bio || 'Chưa cập nhật giới thiệu.';
     document.getElementById('photographerEquipment').textContent = profileState.photographer.equipment;
@@ -668,6 +736,7 @@ async function saveOwnProfile(event) {
     document.getElementById('languageTags').innerHTML = renderTags(profileState.photographer.languages);
     document.getElementById('workStyleTags').innerHTML = renderTags(profileState.photographer.workStyle);
     renderPortfolio();
+    setupStandalonePaymentConfig(profileState.photographer);
   } catch (error) {
     status.textContent = error.message || 'Không thể lưu hồ sơ.';
   } finally {
@@ -685,19 +754,365 @@ function escapeHtml(value) {
     .replaceAll("'", '&#039;');
 }
 
+function switchProfileTab(panelId) {
+  document.querySelectorAll('.profile-tab').forEach((tab) => {
+    const isTarget = tab.dataset.panel === panelId;
+    tab.classList.toggle('active', isTarget);
+    tab.setAttribute('aria-selected', String(isTarget));
+  });
+
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.hidden = panel.id !== panelId;
+  });
+
+  if (panelId === 'paymentPanel') {
+    const panel = document.getElementById('paymentPanel');
+    if (panel) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+}
+
 function setupTabs() {
   document.querySelectorAll('.profile-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.profile-tab').forEach((item) => {
-        const selected = item === tab;
-        item.classList.toggle('active', selected);
-        item.setAttribute('aria-selected', String(selected));
-      });
+      switchProfileTab(tab.dataset.panel);
+    });
+  });
 
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.hidden = panel.id !== tab.dataset.panel;
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash === '#payment' && ownProfile) {
+      switchProfileTab('paymentPanel');
+    }
+  });
+}
+
+function setupStandalonePaymentConfig(photographer) {
+  if (!photographer) return;
+
+  const form = document.getElementById('standalonePaymentForm');
+  if (!form) return;
+
+  const depositInput = document.getElementById('mainDepositPercent');
+  const ratePills = document.querySelectorAll('.rate-pill');
+  const bankToggle = document.getElementById('mainBankTransferEnabled');
+  const bankFields = document.getElementById('mainBankFields');
+  const bankSelect = document.getElementById('mainBankSelect');
+  const customBankGroup = document.getElementById('mainCustomBankCodeGroup');
+  const bankCodeInput = document.getElementById('mainBankCode');
+  const bankNameInput = document.getElementById('mainBankName');
+  const bankAccountInput = document.getElementById('mainBankAccountNumber');
+  const bankAccountNameInput = document.getElementById('mainBankAccountName');
+  const momoToggle = document.getElementById('mainMomoEnabled');
+  const momoFields = document.getElementById('mainMomoFields');
+  const momoPhoneInput = document.getElementById('mainMomoPhone');
+  const momoAccountNameInput = document.getElementById('mainMomoAccountName');
+  const cashToggle = document.getElementById('mainCashEnabled');
+  const saveBtn = document.getElementById('savePaymentSettingsBtn');
+  const notice = document.getElementById('paymentSaveNotice');
+  const statusBadge = document.getElementById('paymentConfigStatusBadge');
+
+  const previewBankName = document.getElementById('previewBankNameLabel');
+  const previewAccountNum = document.getElementById('previewAccountNumberLabel');
+  const previewAccountName = document.getElementById('previewAccountNameLabel');
+  const previewQrImage = document.getElementById('mainVietQrLiveImage');
+  const previewQrPlaceholder = document.getElementById('mainVietQrPlaceholder');
+
+  // 1. Khởi tạo dữ liệu từ hồ sơ
+  const initialDeposit = photographer.depositPercent ?? 30;
+  if (depositInput) depositInput.value = initialDeposit;
+  ratePills.forEach((pill) => {
+    pill.classList.toggle('active', Number(pill.dataset.rate) === Number(initialDeposit));
+  });
+
+  if (bankToggle) bankToggle.checked = Boolean(photographer.bankTransferEnabled);
+  if (bankFields) bankFields.hidden = !Boolean(photographer.bankTransferEnabled);
+  if (bankCodeInput) bankCodeInput.value = photographer.bankCode || '';
+  if (bankNameInput) bankNameInput.value = photographer.bankName || '';
+  if (bankAccountInput) bankAccountInput.value = photographer.bankAccountNumber || '';
+  if (bankAccountNameInput) bankAccountNameInput.value = (photographer.bankAccountName || '').toUpperCase();
+
+  // Khớp với select ngân hàng
+  if (bankSelect) {
+    const curCode = (photographer.bankCode || '').toUpperCase();
+    let found = false;
+    for (const opt of bankSelect.options) {
+      if (opt.value && opt.value.toUpperCase() === curCode) {
+        bankSelect.value = opt.value;
+        found = true;
+        break;
+      }
+    }
+    if (!found && curCode) {
+      bankSelect.value = 'OTHER';
+      if (customBankGroup) customBankGroup.hidden = false;
+    } else {
+      if (customBankGroup) customBankGroup.hidden = true;
+    }
+  }
+
+  if (momoToggle) momoToggle.checked = Boolean(photographer.momoEnabled);
+  if (momoFields) momoFields.hidden = !Boolean(photographer.momoEnabled);
+  if (momoPhoneInput) momoPhoneInput.value = photographer.momoPhone || '';
+  if (momoAccountNameInput) momoAccountNameInput.value = (photographer.momoAccountName || '').toUpperCase();
+
+  if (cashToggle) cashToggle.checked = Boolean(photographer.cashEnabled);
+
+  // Cập nhật trạng thái cấu hình
+  function updateConfigStatus() {
+    if (!statusBadge) return;
+    const hasBank = bankToggle && bankToggle.checked && bankAccountInput.value.trim() && bankCodeInput.value.trim();
+    const hasMomo = momoToggle && momoToggle.checked && momoPhoneInput.value.trim();
+    const hasCash = cashToggle && cashToggle.checked;
+
+    if (hasBank || hasMomo || hasCash) {
+      statusBadge.textContent = '✓ Đã sẵn sàng nhận thanh toán';
+      statusBadge.className = 'config-status-badge is-configured';
+    } else {
+      statusBadge.textContent = '⚠️ Chưa cấu hình nhận tiền';
+      statusBadge.className = 'config-status-badge is-pending';
+    }
+  }
+
+  // 2. Cập nhật mã VietQR Live Preview
+  function updateVietQrPreview() {
+    const bCode = bankCodeInput ? bankCodeInput.value.trim().toUpperCase() : '';
+    const bName = bankNameInput ? bankNameInput.value.trim() : '';
+    const accNum = bankAccountInput ? bankAccountInput.value.trim().replace(/\s+/g, '') : '';
+    const accName = bankAccountNameInput ? bankAccountNameInput.value.trim().toUpperCase() : '';
+
+    if (previewBankName) previewBankName.textContent = bName || bCode || '—';
+    if (previewAccountNum) previewAccountNum.textContent = accNum || '—';
+    if (previewAccountName) previewAccountName.textContent = accName || '—';
+
+    if (bankToggle && bankToggle.checked && bCode && accNum) {
+      const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bCode)}-${encodeURIComponent(accNum)}-compact2.png?amount=0&addInfo=DAT%20COC&accountName=${encodeURIComponent(accName)}`;
+      if (previewQrImage) {
+        previewQrImage.src = qrUrl;
+        previewQrImage.hidden = false;
+        previewQrImage.onerror = () => {
+          previewQrImage.hidden = true;
+          if (previewQrPlaceholder) previewQrPlaceholder.hidden = false;
+        };
+      }
+      if (previewQrPlaceholder) previewQrPlaceholder.hidden = true;
+    } else {
+      if (previewQrImage) previewQrImage.hidden = true;
+      if (previewQrPlaceholder) previewQrPlaceholder.hidden = false;
+    }
+
+    updateConfigStatus();
+  }
+
+  // Gắn sự kiện pill tỷ lệ cọc nhanh
+  ratePills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      ratePills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      if (depositInput) depositInput.value = pill.dataset.rate;
+    });
+  });
+
+  if (depositInput) {
+    depositInput.addEventListener('input', () => {
+      const val = Number(depositInput.value);
+      ratePills.forEach((pill) => {
+        pill.classList.toggle('active', Number(pill.dataset.rate) === val);
       });
     });
+  }
+
+  // Gắn sự kiện ngân hàng
+  if (bankToggle) {
+    bankToggle.addEventListener('change', () => {
+      if (bankFields) bankFields.hidden = !bankToggle.checked;
+      updateVietQrPreview();
+    });
+  }
+
+  if (bankSelect) {
+    bankSelect.addEventListener('change', () => {
+      const val = bankSelect.value;
+      if (val === 'OTHER') {
+        if (customBankGroup) customBankGroup.hidden = false;
+        if (bankCodeInput) {
+          bankCodeInput.value = '';
+          bankCodeInput.focus();
+        }
+      } else if (val) {
+        if (customBankGroup) customBankGroup.hidden = true;
+        if (bankCodeInput) bankCodeInput.value = val;
+        const selectedOpt = bankSelect.selectedOptions[0];
+        if (bankNameInput) bankNameInput.value = selectedOpt.dataset.name || selectedOpt.text.split(' - ')[0];
+      }
+      updateVietQrPreview();
+    });
+  }
+
+  if (bankCodeInput) {
+    bankCodeInput.addEventListener('input', () => {
+      bankCodeInput.value = bankCodeInput.value.toUpperCase();
+      updateVietQrPreview();
+    });
+  }
+  if (bankNameInput) bankNameInput.addEventListener('input', updateVietQrPreview);
+  if (bankAccountInput) bankAccountInput.addEventListener('input', updateVietQrPreview);
+  if (bankAccountNameInput) {
+    bankAccountNameInput.addEventListener('input', () => {
+      bankAccountNameInput.value = bankAccountNameInput.value.toUpperCase();
+      updateVietQrPreview();
+    });
+  }
+
+  // Gắn sự kiện MoMo & Tiền mặt
+  if (momoToggle) {
+    momoToggle.addEventListener('change', () => {
+      if (momoFields) momoFields.hidden = !momoToggle.checked;
+      updateConfigStatus();
+    });
+  }
+  if (momoPhoneInput) momoPhoneInput.addEventListener('input', updateConfigStatus);
+  if (momoAccountNameInput) {
+    momoAccountNameInput.addEventListener('input', () => {
+      momoAccountNameInput.value = momoAccountNameInput.value.toUpperCase();
+    });
+  }
+  if (cashToggle) cashToggle.addEventListener('change', updateConfigStatus);
+
+  // Hiển thị preview ban đầu
+  updateVietQrPreview();
+
+  // 3. Xử lý submit form cấu hình thanh toán độc lập
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (notice) {
+      notice.hidden = true;
+      notice.textContent = '';
+      notice.className = 'save-notice';
+    }
+
+    const depositVal = Number(depositInput ? depositInput.value : 30);
+    if (isNaN(depositVal) || depositVal < 1 || depositVal > 100) {
+      if (notice) {
+        notice.hidden = false;
+        notice.className = 'save-notice is-error';
+        notice.textContent = 'Tỷ lệ cọc phải từ 1% đến 100%.';
+      }
+      return;
+    }
+
+    if (bankToggle && bankToggle.checked) {
+      const bCode = bankCodeInput ? bankCodeInput.value.trim() : '';
+      const bAcc = bankAccountInput ? bankAccountInput.value.trim() : '';
+      const bName = bankAccountNameInput ? bankAccountNameInput.value.trim() : '';
+      if (!bCode || !bAcc || !bName) {
+        if (notice) {
+          notice.hidden = false;
+          notice.className = 'save-notice is-error';
+          notice.textContent = 'Vui lòng điền đầy đủ ngân hàng, số tài khoản và tên chủ tài khoản thụ hưởng.';
+        }
+        return;
+      }
+    }
+
+    if (momoToggle && momoToggle.checked) {
+      const mPhone = momoPhoneInput ? momoPhoneInput.value.trim() : '';
+      const mName = momoAccountNameInput ? momoAccountNameInput.value.trim() : '';
+      if (!mPhone || !mName) {
+        if (notice) {
+          notice.hidden = false;
+          notice.className = 'save-notice is-error';
+          notice.textContent = 'Vui lòng điền đầy đủ số điện thoại và tên chủ tài khoản MoMo.';
+        }
+        return;
+      }
+    }
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span>⏳</span> Đang lưu cài đặt...';
+    }
+
+    const payload = {
+      depositPercent: depositVal,
+      bankTransferEnabled: bankToggle ? bankToggle.checked : false,
+      bankCode: bankCodeInput ? bankCodeInput.value.trim().toUpperCase() : '',
+      bankName: bankNameInput ? bankNameInput.value.trim() : '',
+      bankAccountNumber: bankAccountInput ? bankAccountInput.value.trim().replace(/\s+/g, '') : '',
+      bankAccountName: bankAccountNameInput ? bankAccountNameInput.value.trim().toUpperCase() : '',
+      momoEnabled: momoToggle ? momoToggle.checked : false,
+      momoPhone: momoPhoneInput ? momoPhoneInput.value.trim() : '',
+      momoAccountName: momoAccountNameInput ? momoAccountNameInput.value.trim().toUpperCase() : '',
+      cashEnabled: cashToggle ? cashToggle.checked : false,
+    };
+
+    try {
+      const token = localStorage.getItem('token') || '';
+      const response = await fetch('/api/photographers/me/payment-settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Không thể lưu cài đặt thanh toán.');
+      }
+
+      if (notice) {
+        notice.hidden = false;
+        notice.className = 'save-notice is-success';
+        notice.textContent = '✓ Đã cập nhật cấu hình thanh toán thành công! Khách hàng sẽ nhận thông tin tài khoản này khi thanh toán đặt cọc.';
+      }
+
+      // Cập nhật profileState
+      if (profileState.photographer) {
+        profileState.photographer = {
+          ...profileState.photographer,
+          ...payload,
+        };
+      }
+
+      // Đồng bộ sang form chỉnh sửa hồ sơ ở aside (nếu đang mở)
+      const editDep = document.getElementById('editDepositPercent');
+      if (editDep) editDep.value = payload.depositPercent;
+      const editBank = document.getElementById('editBankTransferEnabled');
+      if (editBank) {
+        editBank.checked = payload.bankTransferEnabled;
+        const bFields = document.getElementById('editBankTransferFields');
+        if (bFields) bFields.hidden = !payload.bankTransferEnabled;
+        document.getElementById('editBankCode').value = payload.bankCode;
+        document.getElementById('editBankName').value = payload.bankName;
+        document.getElementById('editBankAccountNumber').value = payload.bankAccountNumber;
+        document.getElementById('editBankAccountName').value = payload.bankAccountName;
+      }
+      const editMo = document.getElementById('editMomoEnabled');
+      if (editMo) {
+        editMo.checked = payload.momoEnabled;
+        const mFields = document.getElementById('editMomoFields');
+        if (mFields) mFields.hidden = !payload.momoEnabled;
+        document.getElementById('editMomoPhone').value = payload.momoPhone;
+        document.getElementById('editMomoAccountName').value = payload.momoAccountName;
+      }
+      const editCa = document.getElementById('editCashEnabled');
+      if (editCa) editCa.checked = payload.cashEnabled;
+
+      updateConfigStatus();
+    } catch (err) {
+      if (notice) {
+        notice.hidden = false;
+        notice.className = 'save-notice is-error';
+        notice.textContent = err.message || 'Lỗi khi lưu cài đặt thanh toán.';
+      }
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>💾</span> Lưu cấu hình thanh toán';
+      }
+    }
   });
 }
 

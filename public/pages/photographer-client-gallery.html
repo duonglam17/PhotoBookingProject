@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Trang dành cho nhiếp ảnh gia đẩy ảnh lên trang cá nhân của từng khách hàng trên Pdun.Foto." />
+    <title>Đẩy ảnh lên trang khách hàng | Pdun.Foto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/design-system.css" />
+    <link rel="stylesheet" href="/css/photographer-client-gallery.css" />
+    <link rel="stylesheet" href="/css/account-header.css" />
+  </head>
+  <body>
+    <header class="pcg-header">
+      <a class="pcg-brand" href="/" aria-label="Pdun.Foto trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>Pdun.Foto
+      </a>
+      <nav aria-label="Điều hướng chính">
+        <a href="/pages/photographers.html">Nhiếp ảnh gia</a>
+        <a href="/pages/photographer-profile.html?me=1">Hồ sơ của tôi</a>
+        <a href="/pages/photographer-bookings.html">📸 Lịch nhận chụp</a>
+        <a class="active" href="/pages/photographer-client-gallery.html">🖼️ Đẩy ảnh cho khách</a>
+      </nav>
+      <a class="account-link" data-account-link href="/pages/auth.html">Đăng nhập</a>
+    </header>
+
+    <main class="pcg-main">
+      <section class="pcg-page-head">
+        <div>
+          <p class="pcg-eyebrow">PDUN.FOTO / STUDIO GIAO ẢNH KHÁCH HÀNG</p>
+          <h1>Đẩy ảnh lên trang cá nhân khách hàng</h1>
+          <p>Chọn khách hàng đã đặt lịch, tải lên những bức ảnh đẹp nhất và gửi thẳng vào Album trên trang cá nhân của họ.</p>
+        </div>
+        <a href="/pages/photographer-bookings.html" class="pcg-btn-outline">← Quay lại lịch nhận chụp</a>
+      </section>
+
+      <div class="pcg-workspace">
+        <!-- Cột trái: Danh sách khách hàng của thợ -->
+        <aside class="pcg-sidebar">
+          <div class="pcg-sidebar-top">
+            <h2>👥 Khách hàng của bạn (<span id="clientTotalCount">0</span>)</h2>
+            <input id="clientSearchInput" type="search" class="pcg-search-input" placeholder="Tìm tên, SĐT, email hoặc mã đơn..." />
+          </div>
+          <div id="clientListContainer" class="pcg-client-list">
+            <div class="pcg-empty-state" style="border:none; padding:24px 12px;">
+              <span>Đang tải danh sách khách hàng...</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Khu vực chính: Đẩy ảnh & Quản lý ảnh của khách được chọn -->
+        <section id="workspaceContent" class="pcg-content">
+          <div class="pcg-card">
+            <div class="pcg-empty-state">
+              <strong>Chọn một khách hàng ở cột bên trái</strong>
+              <span>Bạn chỉ có thể đẩy ảnh lên trang cá nhân của những khách hàng đã từng đặt lịch chụp với bạn.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="pcg-footer">
+      <a href="/">Pdun.Foto</a>
+      <span>Trao gửi khoảnh khắc đến từng trang cá nhân khách hàng</span>
+    </footer>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/photographer-client-gallery.js"></script>
+    <script src="/js/account-header.js"></script>
+  </body>
+</html>
