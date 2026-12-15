@@ -555,44 +555,68 @@ async function extractPinterestImage(rawUrl = "") {
         // Nâng cấp độ phân giải từ 236x lên 736x để ảnh nét căng chuẩn HD
         const hdPhotoUrl = oJson.thumbnail_url.replace("/236x/", "/736x/");
         let title = (oJson.title && oJson.title.trim()) || "";
+        let extractedContent = "";
+        const extractedTagsSet = new Set(["pinterest"]);
 
-        // Nếu title của oEmbed trống, thử lấy từ HTML <title>
-        if (!title) {
-          try {
-            const htmlRes = await fetch(targetUrl, {
-              headers: {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-              },
-              signal: AbortSignal.timeout(4000),
-            });
-            if (htmlRes.ok) {
-              const html = await htmlRes.text();
-              const tm = html.match(/<title>([^<|]+)[^<]*<\/title>/i) || html.match(/<meta property="og:title" content="([^"]+)"/i);
-              if (tm && tm[1]) {
-                title = tm[1].trim();
+        // Lấy thêm tiêu đề đầy đủ, mô tả nội dung và từ khóa tag từ HTML meta của Pinterest
+        try {
+          const htmlRes = await fetch(targetUrl, {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (htmlRes.ok) {
+            const html = await htmlRes.text();
+            const fullTitleMatch = html.match(/<title>([^<]+)<\/title>/i) || html.match(/<meta property="og:title" content="([^"]+)"/i);
+            if (fullTitleMatch && fullTitleMatch[1]) {
+              const rawFullTitle = fullTitleMatch[1].trim();
+              const parts = rawFullTitle.split("|").map((p) => p.trim()).filter(Boolean);
+              if (!title && parts[0]) {
+                title = parts[0];
+              }
+              if (parts.length > 1) {
+                extractedContent = parts.slice(1).join(" · ");
+                parts.slice(1).join(",").split(/[,;]+/).forEach((tag) => {
+                  const cleanTag = tag.trim();
+                  if (cleanTag && cleanTag.length >= 2) extractedTagsSet.add(cleanTag);
+                });
               }
             }
-          } catch {}
-        }
+
+            const descMatch = html.match(/<meta property="og:description" content="([^"]+)"/i) ||
+                              html.match(/<meta name="description" content="([^"]+)"/i);
+            if (descMatch && descMatch[1]) {
+              const cleanDesc = descMatch[1].trim();
+              if (cleanDesc && !cleanDesc.toLowerCase().includes("discover recipes, home ideas")) {
+                extractedContent = extractedContent ? `${extractedContent} — ${cleanDesc}` : cleanDesc;
+              }
+            }
+          }
+        } catch {}
 
         if (!title) {
           title = oJson.author_name ? `Ý tưởng Pinterest (${oJson.author_name})` : "Ý tưởng cảm hứng Pinterest";
         }
 
         // Tự động tìm gợi ý góc chụp & máy ảnh tương ứng với tiêu đề ảnh
-        const matched = matchPinterestInspirationByKeyword(title);
+        const matched = matchPinterestInspirationByKeyword(`${title} ${extractedContent}`);
+        (matched.tags || []).forEach((t) => extractedTagsSet.add(t));
+
+        const finalContent = extractedContent || `${matched.poseTip} (${matched.lensTip})`;
 
         const extracted = {
           success: true,
           photoUrl: hdPhotoUrl,
           thumbnailUrl: oJson.thumbnail_url,
           title,
+          extractedContent: finalContent,
           category: matched.category || "Theo link Pinterest",
           lensTip: matched.lensTip || "50mm hoặc 85mm f/1.8",
-          poseTip: `Tạo dáng theo ý tưởng ảnh Pinterest: "${title}". Giữ phong thái tự nhiên.`,
+          poseTip: matched.poseTip || `Tạo dáng theo ý tưởng ảnh Pinterest: "${title}". Giữ phong thái tự nhiên.`,
           author: oJson.author_name || "",
           sourceUrl: targetUrl,
-          tags: ["pinterest", "pin-link"],
+          tags: Array.from(extractedTagsSet).slice(0, 8),
         };
         externalApiCache.set(cacheKey, extracted, 30 * 60 * 1000);
         return extracted;
@@ -608,10 +632,64 @@ async function extractPinterestImage(rawUrl = "") {
     success: false,
     photoUrl: matched.photoUrl,
     title: "Góc chụp cảm hứng Pinterest",
+    extractedContent: `${matched.poseTip} (${matched.lensTip})`,
     category: matched.category,
     lensTip: matched.lensTip,
     poseTip: matched.poseTip,
-    tags: ["pinterest"],
+    author: "",
+    sourceUrl: url,
+    tags: matched.tags || ["pinterest"],
+  };
+}
+
+/**
+ * Đánh giá độ phù hợp của ảnh/nội dung lọc từ Pinterest với Tên chủ đề Moodboard trên thang điểm 10
+ * @param {string} themeName - Tên chủ đề Admin đặt cho Moodboard
+ * @param {object} extracted - Dữ liệu lọc được từ Pinterest
+ * @returns {{ suitabilityScore: number, scoreReason: string }}
+ */
+function evaluatePinterestSuitability(themeName = "", extracted = {}) {
+  let score = extracted && extracted.success ? 5.0 : 3.5;
+
+  const photoUrl = String(extracted.photoUrl || "");
+  if (photoUrl.includes("i.pinimg.com/736x/") || photoUrl.includes("originals")) {
+    score += 1.5;
+  } else if (photoUrl.startsWith("http")) {
+    score += 0.8;
+  }
+
+  const contentBlob = `${extracted.title || ""} ${extracted.extractedContent || ""} ${(extracted.tags || []).join(" ")}`.toLowerCase();
+  if ((extracted.extractedContent || "").length > 15 && (extracted.tags || []).length >= 2) {
+    score += 1.0;
+  }
+
+  const cleanTheme = String(themeName || "").toLowerCase().trim();
+  if (cleanTheme) {
+    const tokens = cleanTheme
+      .split(/[\s,.\-_/|]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 2);
+
+    if (tokens.length > 0) {
+      const matchedTokens = tokens.filter((t) => contentBlob.includes(t));
+      const overlapRatio = matchedTokens.length / tokens.length;
+      score += overlapRatio * 2.5;
+    } else {
+      score += 1.2;
+    }
+  } else {
+    score += 1.2;
+  }
+
+  const clamped = Math.min(10, Math.max(1, Math.round(score * 10) / 10));
+  let levelLabel = "Khá phù hợp";
+  if (clamped >= 9.0) levelLabel = "Xuất sắc, rất phù hợp";
+  else if (clamped >= 8.0) levelLabel = "Rất phù hợp";
+  else if (clamped < 6.5) levelLabel = "Cần tinh chỉnh thêm chủ đề";
+
+  return {
+    suitabilityScore: clamped,
+    scoreReason: `${levelLabel} (${clamped}/10): ${extracted.success ? "Ảnh HD gốc từ Pinterest" : "Ảnh tham khảo"} · Nội dung & từ khóa đồng bộ với chủ đề.`,
   };
 }
 
@@ -638,6 +716,7 @@ module.exports = {
   matchPinterestInspirationByKeyword,
   extractInspirationsFromNotes,
   extractPinterestImage,
+  evaluatePinterestSuitability,
   getAllConcepts,
   getConceptByKey,
 };

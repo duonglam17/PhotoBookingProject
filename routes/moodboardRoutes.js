@@ -1,7 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const moodboardController = require("../controllers/moodboardController");
+const adminMoodboardController = require("../controllers/adminMoodboardController");
 const requireAuth = require("../middleware/requireAuth");
+
+// Lấy danh sách Moodboard nổi bật do Admin đẩy lên Trang chủ chính (Công khai cho khách tham khảo)
+router.get("/featured", adminMoodboardController.getPublicFeaturedMoodboards);
 
 // Lấy danh mục concept Pinterest gợi ý (Công khai)
 router.get("/concepts", moodboardController.getConcepts);

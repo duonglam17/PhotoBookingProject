@@ -917,3 +917,232 @@ h2 em {
     gap: 8px;
   }
 }
+
+/* === MOODBOARD PINTEREST TRÊN TRANG CHỦ === */
+.home-moodboards-section {
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+
+.home-mb-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.home-mb-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-mb-filter {
+  border: 1px solid #d6cfc7;
+  background: #fff;
+  color: #3f3b37;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.home-mb-filter.active,
+.home-mb-filter:hover {
+  background: #1f1c18;
+  color: #fff;
+  border-color: #1f1c18;
+}
+
+.home-moodboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.home-mb-card {
+  background: #fff;
+  border: 1px solid #ebe4dc;
+  border-radius: 16px;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(31, 28, 24, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  margin-top: 12px;
+}
+
+.home-mb-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(31, 28, 24, 0.1);
+}
+
+/* Hiệu ứng ảnh xếp chồng nhiều lớp (Stacked Moodboard Layers) */
+.home-mb-stack-wrap {
+  position: relative;
+  padding: 0 8px;
+}
+
+.home-mb-stack-layer {
+  position: absolute;
+  inset: 0 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(31, 28, 24, 0.12);
+  pointer-events: none;
+  transition: transform 0.3s ease;
+}
+
+.home-mb-stack-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.78;
+}
+
+.home-mb-stack-layer.layer-back {
+  transform: translateY(-12px) rotate(-3.2deg) scale(0.95);
+  z-index: 1;
+}
+
+.home-mb-stack-layer.layer-mid {
+  transform: translateY(-6px) rotate(2.4deg) scale(0.975);
+  z-index: 2;
+}
+
+.home-mb-card:hover .home-mb-stack-layer.layer-back {
+  transform: translateY(-16px) rotate(-5deg) scale(0.95);
+}
+
+.home-mb-card:hover .home-mb-stack-layer.layer-mid {
+  transform: translateY(-9px) rotate(4deg) scale(0.98);
+}
+
+.home-mb-media {
+  position: relative;
+  z-index: 3;
+  height: 260px;
+  background: #f5f0ea;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  box-shadow: 0 6px 18px rgba(31, 28, 24, 0.12);
+}
+
+.home-mb-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-mb-score {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(20, 18, 16, 0.88);
+  color: #fbbf24;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.home-mb-cat {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f1c18;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.home-mb-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.home-mb-body h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #1f1c18;
+  line-height: 1.35;
+}
+
+.home-mb-comment {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: #4a3f35;
+  background: #fdf6ef;
+  border-left: 3px solid #d97706;
+  padding: 8px 12px;
+  border-radius: 6px;
+  line-height: 1.45;
+}
+
+.home-mb-extracted {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6b635b;
+  line-height: 1.45;
+}
+
+.home-mb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.home-mb-tag {
+  font-size: 11px;
+  background: #f4efe9;
+  color: #5b5248;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.home-mb-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f0eae2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-mb-pin-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7c6f64;
+  text-decoration: none;
+}
+
+.home-mb-pin-link:hover {
+  color: #d97706;
+}
+
+@media (max-width: 960px) {
+  .home-moodboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .home-moodboard-grid {
+    grid-template-columns: 1fr;
+  }
+}

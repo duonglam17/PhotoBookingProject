@@ -97,4 +97,82 @@ window.addEventListener('scroll', () => backToTop.classList.toggle('visible', wi
 backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 window.addEventListener('resize', renderPhotographers);
 
+const homeMoodboardGrid = document.getElementById('homeMoodboardGrid');
+const homeMbCatLabels = {
+  wedding: 'Ảnh Cưới',
+  graduation: 'Kỷ Yếu',
+  couple: 'Cặp Đôi',
+  portrait: 'Chân Dung',
+  concept: 'Concept',
+};
+
+function renderFeaturedMoodboards(items) {
+  if (!homeMoodboardGrid) return;
+  const visibleItems = (items || []).slice(0, 6);
+  if (!visibleItems.length) {
+    homeMoodboardGrid.innerHTML = '<p class="photographer-empty">Chưa có moodboard nào được Admin đẩy lên trang chủ trong mục này. <a href="/pages/moodboard-studio.html">Khám phá thư viện mẫu →</a></p>';
+    return;
+  }
+
+  homeMoodboardGrid.innerHTML = visibleItems.map((m, idx) => {
+    const nextImg = visibleItems[(idx + 1) % visibleItems.length]?.extractedImageUrl || m.extractedImageUrl;
+    const prevImg = visibleItems[(idx + visibleItems.length - 1) % visibleItems.length]?.extractedImageUrl || m.extractedImageUrl;
+    const fallbackUrl = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80';
+
+    return `
+    <article class="home-mb-card home-mb-stacked-card">
+      <div class="home-mb-stack-wrap">
+        <div class="home-mb-stack-layer layer-back" aria-hidden="true">
+          <img src="${escapeHtml(prevImg)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${fallbackUrl}';" />
+        </div>
+        <div class="home-mb-stack-layer layer-mid" aria-hidden="true">
+          <img src="${escapeHtml(nextImg)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${fallbackUrl}';" />
+        </div>
+        <div class="home-mb-media">
+          <img src="${escapeHtml(m.extractedImageUrl)}" alt="${escapeHtml(m.themeName)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackUrl}';" />
+          <span class="home-mb-score" title="${escapeHtml(m.scoreReason || 'Độ phù hợp được đánh giá trên thang điểm 10')}">
+            ⭐ ${Number(m.suitabilityScore || 0).toFixed(1)}/10
+          </span>
+          <span class="home-mb-cat">${escapeHtml(homeMbCatLabels[m.category] || m.category)}</span>
+        </div>
+      </div>
+      <div class="home-mb-body">
+        <h3>${escapeHtml(m.themeName)}</h3>
+        ${m.adminComment ? `<p class="home-mb-comment">“${escapeHtml(m.adminComment)}”</p>` : ''}
+        ${m.extractedContent ? `<p class="home-mb-extracted"><strong>Nội dung lọc từ Pinterest:</strong> ${escapeHtml(m.extractedContent)}</p>` : ''}
+        <div class="home-mb-tags">
+          ${(m.extractedTags || []).slice(0, 4).map((t) => `<span class="home-mb-tag">#${escapeHtml(t)}</span>`).join('')}
+        </div>
+        <div class="home-mb-footer">
+          <a class="home-mb-pin-link" href="/pages/moodboard-studio.html?featuredId=${encodeURIComponent(m.featuredId)}">Xem chi tiết Moodboard</a>
+          <a class="card-link" href="/pages/booking.html?concept=${encodeURIComponent(m.themeName)}">Đặt lịch chủ đề này →</a>
+        </div>
+      </div>
+    </article>
+  `;
+  }).join('');
+}
+
+async function loadFeaturedMoodboards(category = 'all') {
+  if (!homeMoodboardGrid) return;
+  homeMoodboardGrid.innerHTML = '<p class="photographer-empty">Đang tải bộ sưu tập moodboard...</p>';
+  try {
+    const res = await fetch(`/api/moodboard/featured?category=${encodeURIComponent(category)}&limit=6`);
+    const json = await res.json();
+    if (!res.ok || !json.success) throw new Error(json.message || 'Không thể tải moodboard.');
+    renderFeaturedMoodboards(json.data || []);
+  } catch (err) {
+    homeMoodboardGrid.innerHTML = `<p class="photographer-empty">${escapeHtml(err.message || 'Không thể tải moodboard lúc này.')}</p>`;
+  }
+}
+
+document.querySelectorAll('#homeMoodboardFilters .home-mb-filter').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    document.querySelectorAll('#homeMoodboardFilters .home-mb-filter').forEach((b) => b.classList.remove('active'));
+    e.currentTarget.classList.add('active');
+    loadFeaturedMoodboards(e.currentTarget.dataset.category || 'all');
+  });
+});
+
 loadPhotographers();
+loadFeaturedMoodboards('all');

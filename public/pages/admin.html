@@ -35,7 +35,8 @@
         <button class="admin-tab" type="button" data-view="photographersView">Tài khoản thợ</button>
         <button class="admin-tab" type="button" data-view="bookingsView">Lịch chụp</button>
         <button class="admin-tab" type="button" data-view="blogsView">Bài viết</button>
-        <button class="admin-tab" type="button" data-view="analyticsView">📊 Thông số lưu lượng</button>
+        <button class="admin-tab" type="button" data-view="moodboardsView">Moodboard Trang Chủ</button>
+        <button class="admin-tab" type="button" data-view="analyticsView">Thông số lưu lượng</button>
       </nav>
 
       <section id="reviewsView" class="admin-view">
@@ -149,6 +150,99 @@
         </form>
         <div class="table-wrap blog-table-wrap"><table><thead><tr><th>Bài viết</th><th>Danh mục</th><th>Link nguồn</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody id="blogsTable"></tbody></table></div>
         <p id="blogsEmpty" class="empty-state" hidden>Chưa có bài viết.</p>
+      </section>
+
+      <!-- TAB QUẢN LÝ MOODBOARD PINTEREST & ĐẨY LÊN TRANG CHỦ -->
+      <section id="moodboardsView" class="admin-view" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Quản lý Moodboard Pinterest Trang Chủ</h2>
+            <p>Dán link Pinterest để lọc ảnh &amp; nội dung tự động, đặt tên chủ đề, viết nhận xét và chấm điểm độ phù hợp (thang điểm 10) để đẩy lên trang chủ cho khách tham khảo.</p>
+          </div>
+          <button id="resetMoodboardFormBtn" class="button-secondary" type="button">+ Tạo moodboard mới</button>
+        </div>
+
+        <form id="adminMoodboardForm" class="blog-editor mb-admin-form">
+          <input type="hidden" id="mbFeaturedId" value="" />
+          <div class="mb-admin-grid">
+            <div class="mb-admin-fields">
+              <div class="blog-editor-grid">
+                <label>
+                  <span>Tên chủ đề Moodboard (*)</span>
+                  <input id="mbThemeName" type="text" required maxlength="180" placeholder="Ví dụ: Kỷ Yếu Thanh Xuân Áo Dài Trắng" />
+                </label>
+                <label>
+                  <span>Phân loại chủ đề</span>
+                  <select id="mbCategory">
+                    <option value="wedding">Ảnh Cưới &amp; Pre-Wedding</option>
+                    <option value="graduation">Kỷ Yếu &amp; Tốt Nghiệp</option>
+                    <option value="couple">Cặp Đôi &amp; Hẹn Hò</option>
+                    <option value="portrait">Chân Dung Cá Nhân</option>
+                    <option value="concept" selected>Concept Nghệ Thuật / Nàng Thơ</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="mb-pin-url-row">
+                <span>Đường dẫn Link Pinterest (*)</span>
+                <div class="mb-pin-input-group">
+                  <input id="mbPinterestUrl" type="url" required placeholder="https://www.pinterest.com/pin/..." />
+                  <button id="mbExtractBtn" class="button-secondary" type="button">🔍 Lọc ảnh &amp; Chấm điểm</button>
+                </div>
+              </label>
+
+              <div class="blog-editor-grid">
+                <label>
+                  <span>Độ phù hợp (Thang điểm 0 – 10)</span>
+                  <div class="mb-score-input-wrap">
+                    <input id="mbSuitabilityScore" type="number" min="0" max="10" step="0.1" value="9.0" required />
+                    <span class="mb-score-max">/ 10 điểm</span>
+                  </div>
+                </label>
+                <label>
+                  <span>Hiển thị trên Trang chủ chính</span>
+                  <select id="mbIsPublished">
+                    <option value="1">Đẩy lên Trang chủ chính (Công khai)</option>
+                    <option value="0">Lưu nháp (Ẩn khỏi trang chủ)</option>
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                <span>Nhận xét đánh giá của Admin về Moodboard</span>
+                <textarea id="mbAdminComment" rows="3" placeholder="Ví dụ: Bố cục ánh sáng tự nhiên rất hài hòa, phù hợp chụp buổi sáng hoặc chiều tà..."></textarea>
+              </label>
+
+              <label>
+                <span>Nội dung &amp; từ khóa đã lọc từ link Pinterest (Có thể tinh chỉnh)</span>
+                <textarea id="mbExtractedContent" rows="2" placeholder="Hệ thống sẽ tự động trích xuất mô tả &amp; từ khóa từ link Pinterest..."></textarea>
+              </label>
+            </div>
+
+            <!-- Cột xem trước kết quả lọc từ Pinterest -->
+            <div class="mb-admin-preview-panel">
+              <h4>Xem trước dữ liệu lọc từ Pinterest</h4>
+              <div class="mb-preview-thumb-wrap">
+                <img id="mbPreviewImg" src="" alt="Ảnh lọc từ Pinterest" hidden />
+                <div id="mbPreviewEmpty" class="mb-preview-empty">Dán link Pinterest và bấm <strong>"Lọc ảnh &amp; Chấm điểm"</strong> để xem ảnh và nội dung trích xuất.</div>
+              </div>
+              <div class="mb-preview-meta">
+                <div class="mb-preview-score-badge" id="mbPreviewScoreBadge">⭐ 9.0 / 10</div>
+                <p id="mbPreviewTitle" class="mb-preview-title">Chưa có tiêu đề lọc</p>
+                <p id="mbPreviewScoreReason" class="mb-preview-reason"></p>
+                <div id="mbPreviewTags" class="mb-preview-tags"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="blog-editor-actions">
+            <p id="mbAdminStatus" role="status" aria-live="polite"></p>
+            <button id="saveMoodboardBtn" class="button-primary" type="submit">Lưu &amp; Đẩy lên Trang Chủ</button>
+          </div>
+        </form>
+
+        <div id="adminMoodboardsGrid" class="mb-admin-list-grid"></div>
+        <p id="adminMoodboardsEmpty" class="empty-state" hidden>Chưa có moodboard nào được tạo.</p>
       </section>
 
       <!-- TAB THỐNG KÊ LƯU LƯỢNG TRUY CẬP (ANALYTICS & TRAFFIC) -->
@@ -308,6 +402,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/js/admin.js?v=2"></script>
     <script src="/js/admin-blogs.js"></script>
+    <script src="/js/admin-moodboards.js"></script>
     <script src="/js/admin-analytics.js"></script>
     <script src="/js/admin-calendar.js"></script>
   </body>

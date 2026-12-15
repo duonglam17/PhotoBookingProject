@@ -557,6 +557,33 @@ async function runAutoMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
   } catch (e) {}
+
+  // 14. Bảng Moodboard tham khảo do Admin quản lý & đẩy lên trang chủ chính
+  try {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS featured_moodboards (
+        featured_id INT NOT NULL AUTO_INCREMENT,
+        theme_name VARCHAR(180) NOT NULL,
+        category VARCHAR(50) NOT NULL DEFAULT 'concept',
+        pinterest_url VARCHAR(500) NOT NULL,
+        extracted_image_url TEXT NOT NULL,
+        extracted_title VARCHAR(255) NULL,
+        extracted_content TEXT NULL,
+        extracted_tags JSON NULL,
+        pinterest_author VARCHAR(120) NULL,
+        admin_comment TEXT NULL,
+        suitability_score DECIMAL(3,1) NOT NULL DEFAULT 8.5,
+        score_reason VARCHAR(255) NULL,
+        is_published TINYINT(1) NOT NULL DEFAULT 1,
+        created_by INT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (featured_id),
+        KEY ix_featured_published_score (is_published, suitability_score),
+        KEY ix_featured_category (category)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+  } catch (e) {}
 }
 
 module.exports = runAutoMigration;

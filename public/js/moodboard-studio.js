@@ -12,8 +12,10 @@
   const params = new URLSearchParams(window.location.search);
   const bookingId = params.get("bookingId");
   const initialConceptKey = params.get("concept");
+  const initialFeaturedId = params.get("featuredId");
 
   let allConcepts = [];
+  let featuredAdminConcepts = [];
   let moodboardData = null;
   let activeFilter = "all";
   let activeCatalogCat = "all";
@@ -36,19 +38,78 @@
       .replace(/'/g, "&#039;");
   }
 
-  // 1. Tải danh mục concept Pinterest từ API
+  function mapAdminFeaturedToConcept(m) {
+    const tags = Array.isArray(m.extractedTags) && m.extractedTags.length ? m.extractedTags : ["pinterest"];
+    const contentText = m.extractedContent || m.extractedTitle || "Cảm hứng ảnh được lọc từ Pinterest";
+    const commentText = m.adminComment
+      ? `Nhận xét Admin: ${m.adminComment}`
+      : (m.scoreReason || contentText);
+
+    return {
+      key: `featured_${m.featuredId}`,
+      featuredId: m.featuredId,
+      isAdminFeatured: true,
+      category: m.category || "concept",
+      title: m.themeName,
+      suitabilityScore: Number(m.suitabilityScore || 0),
+      scoreReason: m.scoreReason || "",
+      description: commentText,
+      colorPalette: [
+        { hex: "#FAF5EE", name: "Kem Sáng" },
+        { hex: "#D3B89D", name: "Beige Ấm" },
+        { hex: "#2C2623", name: "Nâu Trầm" },
+      ],
+      outfitTips: `Nội dung lọc từ Pinterest: ${contentText}`,
+      pinterestPhotos: [
+        {
+          url: m.extractedImageUrl,
+          caption: m.extractedTitle || m.themeName,
+          tags,
+        },
+      ],
+      recommendedShots: [
+        {
+          title: m.themeName,
+          category: `Độ phù hợp ${Number(m.suitabilityScore || 0).toFixed(1)}/10`,
+          lensTip: "50mm hoặc 85mm f/1.8 theo góc mẫu Pinterest",
+          poseTip: m.adminComment || contentText,
+          referencePhotoUrl: m.extractedImageUrl,
+        },
+      ],
+    };
+  }
+
+  // 1. Tải danh mục Moodboard Admin đẩy lên + thư viện concept Pinterest mẫu
   async function fetchConceptsCatalog(cat = "all") {
+    let adminList = [];
+    let sampleList = [];
+
     try {
-      const res = await fetch(`/api/moodboard/concepts?category=${cat}`);
+      const fRes = await fetch(`/api/moodboard/featured?category=${encodeURIComponent(cat)}&limit=24`);
+      const fJson = await fRes.json();
+      if (fRes.ok && fJson.success && Array.isArray(fJson.data)) {
+        adminList = fJson.data.map(mapAdminFeaturedToConcept);
+        if (cat === "all") featuredAdminConcepts = adminList;
+      }
+    } catch (e) {
+      console.warn("Lỗi tải moodboard trang chủ từ Admin:", e);
+    }
+
+    try {
+      const res = await fetch(`/api/moodboard/concepts?category=${encodeURIComponent(cat)}`);
       const json = await res.json();
       if (res.ok && json.success) {
-        if (cat === "all") allConcepts = json.data || [];
-        return json.data || [];
+        sampleList = json.data || [];
       }
     } catch (e) {
       console.warn("Lỗi tải catalog concept:", e);
     }
-    return [];
+
+    const merged = [...adminList, ...sampleList];
+    if (cat === "all") {
+      allConcepts = merged;
+    }
+    return merged;
   }
 
   // 2. Tải dữ liệu Moodboard (hỗ trợ cả có bookingId và không có bookingId)
@@ -75,12 +136,15 @@
     }
 
     // Chế độ Khám phá Ý Tưởng Pinterest (Exploration Mode)
-    initExplorationMode(initialConceptKey);
+    const targetKey = initialFeaturedId ? `featured_${initialFeaturedId}` : initialConceptKey;
+    initExplorationMode(targetKey);
   }
 
   // Khởi tạo chế độ khám phá khi không có đơn hoặc xem tự do
   function initExplorationMode(conceptKey) {
-    const selected = (conceptKey && allConcepts.find((c) => c.key === conceptKey)) ||
+    const selected =
+      (conceptKey && allConcepts.find((c) => c.key === conceptKey)) ||
+      featuredAdminConcepts[0] ||
       allConcepts.find((c) => c.key === "wedding_korean_minimal") ||
       allConcepts[0] || {
         key: "wedding_korean_minimal",
@@ -93,7 +157,30 @@
         recommendedShots: [],
       };
 
-    const shots = (selected.recommendedShots || []).map((s, idx) => ({
+    let pinnedPhotos = [...(selected.pinterestPhotos || [])];
+    let rawShots = [...(selected.recommendedShots || [])];
+
+    // Nếu đang xem Moodboard Admin tuyển chọn, hiển thị chồng thêm các moodboard Admin khác (tối đa 6 ảnh)
+    if (selected.isAdminFeatured && featuredAdminConcepts.length > 1) {
+      for (const other of featuredAdminConcepts) {
+        if (pinnedPhotos.length >= 6) break;
+        if (other.key === selected.key) continue;
+        if (other.pinterestPhotos && other.pinterestPhotos[0]) {
+          pinnedPhotos.push({
+            ...other.pinterestPhotos[0],
+            caption: `${other.title} (⭐ ${Number(other.suitabilityScore || 0).toFixed(1)}/10)`,
+          });
+        }
+        if (other.recommendedShots && other.recommendedShots[0] && rawShots.length < 6) {
+          rawShots.push(other.recommendedShots[0]);
+        }
+      }
+    }
+
+    pinnedPhotos = pinnedPhotos.slice(0, 6);
+    rawShots = rawShots.slice(0, 6);
+
+    const shots = rawShots.map((s, idx) => ({
       shotId: idx + 1,
       title: s.title,
       category: s.category || "Góc chụp chuẩn",
@@ -105,6 +192,8 @@
 
     moodboardData = {
       isExploration: true,
+      isAdminFeatured: Boolean(selected.isAdminFeatured),
+      suitabilityScore: selected.suitabilityScore || null,
       bookingId: null,
       bookingCode: "KHÁM PHÁ Ý TƯỞNG",
       conceptKey: selected.key,
@@ -113,7 +202,7 @@
       colorPalette: selected.colorPalette || [],
       outfitTips: selected.outfitTips || "",
       notes: selected.description || "",
-      pinnedPhotos: selected.pinterestPhotos || [],
+      pinnedPhotos,
       shots,
       stats: {
         totalShots: shots.length,
@@ -129,9 +218,15 @@
   function renderMoodboard(data) {
     const bookingTag = document.getElementById("mbBookingTag");
     if (data.isExploration) {
-      bookingTag.textContent = "💡 Chế độ Khám phá Pinterest";
-      bookingTag.style.background = "#eff6ff";
-      bookingTag.style.color = "#1d4ed8";
+      if (data.isAdminFeatured && data.suitabilityScore) {
+        bookingTag.textContent = `⭐ ${Number(data.suitabilityScore).toFixed(1)}/10 · Admin tuyển chọn`;
+        bookingTag.style.background = "#fef3c7";
+        bookingTag.style.color = "#b45309";
+      } else {
+        bookingTag.textContent = "💡 Chế độ Khám phá Pinterest";
+        bookingTag.style.background = "#eff6ff";
+        bookingTag.style.color = "#1d4ed8";
+      }
     } else {
       bookingTag.textContent = `Đơn: #${data.bookingCode || data.bookingId}`;
       bookingTag.style.background = "#ffedd5";
@@ -141,6 +236,8 @@
     const catLabels = {
       wedding: "👰 ẢNH CƯỚI & PRE-WEDDING",
       graduation: "🎓 KỶ YẾU & TỐT NGHIỆP",
+      couple: "💑 CẶP ĐÔI & HẸN HÒ",
+      portrait: "📸 CHÂN DUNG CÁ NHÂN",
       concept: "🌸 CONCEPT NÀNG THƠ & CỔ PHỤC",
     };
     document.getElementById("mbConceptCategory").textContent = catLabels[data.category] || (data.category ? data.category.toUpperCase() : "CONCEPT");
@@ -548,9 +645,12 @@
       .map(
         (c) => `
       <div class="mb-concept-item-card" onclick="window.MoodboardApp.chooseConcept('${c.key}')">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span style="font-size:0.68rem; font-weight:700; color:#ea580c; text-transform:uppercase;">${c.category}</span>
-          <span style="font-size:0.75rem; color:#64748b;">${(c.recommendedShots || []).length} góc chụp</span>
+        ${c.isAdminFeatured && c.pinterestPhotos?.[0]?.url ? `<img src="${escapeHtml(c.pinterestPhotos[0].url)}" alt="${escapeHtml(c.title)}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px;" />` : ""}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
+          <span style="font-size:0.68rem; font-weight:700; color:#ea580c; text-transform:uppercase;">${escapeHtml(c.category)}</span>
+          ${c.isAdminFeatured
+            ? `<span style="font-size:0.72rem; font-weight:700; background:#fef3c7; color:#b45309; padding:2px 8px; border-radius:999px;">⭐ ${Number(c.suitabilityScore || 0).toFixed(1)}/10 · Admin</span>`
+            : `<span style="font-size:0.75rem; color:#64748b;">${(c.recommendedShots || []).length} góc chụp</span>`}
         </div>
         <h4 style="font-size:0.9rem; font-weight:700; margin-bottom:6px; color:#0f172a;">${escapeHtml(c.title)}</h4>
         <p style="font-size:0.78rem; color:#64748b; margin-bottom:10px; line-height:1.4;">${escapeHtml(c.description)}</p>
